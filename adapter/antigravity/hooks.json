@@ -1,0 +1,39 @@
+{
+  "home-repo-session": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/session-check.mjs",
+        "timeout": 5
+      }
+    ]
+  },
+  "home-repo-write-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/write-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "home-repo-failure-collector": {
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/failure-collector.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "read_file({{HOME_REPO_NO_DRIVE}})"
+    ]
+  }
+}

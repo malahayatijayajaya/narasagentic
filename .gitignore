@@ -1,0 +1,17 @@
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Temporary / Scratch / Runtime
+*.tmp
+*.bak
+*.log
+scratch/
+.hook_state.json
+node_modules/

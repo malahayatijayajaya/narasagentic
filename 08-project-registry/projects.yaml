@@ -1,0 +1,14 @@
+# Local Project Registry Template
+# Add your verified project repositories below.
+
+projects:
+  - project_id: PRJ-001
+    name: Example Web Application
+    repository_path: /workspace/example-web-app
+    repository_type: git
+    branch: main
+    status: template
+    stack: [Next.js, React, Express.js, PostgreSQL]
+    instruction_entrypoint: AGENTS.md
+    documentation_entrypoint: docs/PRD.md
+    last_verified: 2026-12-15
