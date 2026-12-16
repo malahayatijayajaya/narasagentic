@@ -1,0 +1,25 @@
+name: Incident / Regression Report
+description: Report a bug, broken guardrail hook, or portability failure (AISVS C5 sanitized)
+title: "[Bug] "
+labels: ["bug", "error-intelligence"]
+body:
+  - type: input
+    id: env
+    attributes:
+      label: OS & Node.js Version
+      placeholder: "e.g. Windows 11 / Ubuntu 24.04, Node v24.x"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps & Error Output (Sanitized)
+      description: Paste command output with tokens, credentials, and personal local paths redacted.
+    validations:
+      required: true
+  - type: textarea
+    id: rca
+    attributes:
+      label: Observed vs Expected Guardrail Behavior
+    validations:
+      required: true

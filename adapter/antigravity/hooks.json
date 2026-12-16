@@ -8,6 +8,15 @@
       }
     ]
   },
+  "home-repo-context-monitor": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/context-monitor.mjs",
+        "timeout": 5
+      }
+    ]
+  },
   "home-repo-write-guard": {
     "PreToolUse": [
       {
@@ -33,6 +42,27 @@
             "timeout": 5
           }
         ]
+      }
+    ]
+  },
+  "home-repo-test-witness": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/test-witness.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/test-witness.mjs",
+        "timeout": 5
       }
     ]
   }

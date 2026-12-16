@@ -5,12 +5,24 @@ import os from 'node:os';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..');
 const RULES_DIR = path.join(os.homedir(), '.gemini', 'config', 'rules');
+const ADAPTER_RULES_DIR = path.join(HOME_REPO, 'adapter', 'antigravity', 'rules');
 const RECORD_DIRS = [
   '02-engineering-standards',
   '03-knowledge-base',
   '04-memory',
   '05-error-intelligence',
   '11-change-management/proposals',
+];
+const LINK_SCAN_DIRS = [
+  '00-governance',
+  '01-agent-instructions',
+  '02-engineering-standards',
+  '03-knowledge-base',
+  '04-memory',
+  '05-error-intelligence',
+  '09-context-engine',
+  '10-evaluation',
+  '11-change-management',
 ];
 const VALID_STATUSES = new Set(['proposed', 'validated', 'deprecated', 'rejected', 'archived']);
 const VALID_TRIGGERS = new Set(['always_on', 'model_decision', 'glob', 'manual']);
@@ -43,18 +55,16 @@ function parseFrontmatter(content) {
   let currentListKey = null;
   for (const rawLine of block.split('\n')) {
     const line = rawLine.trimEnd();
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-    if (line.startsWith('  - ') || line.startsWith('- ')) {
-      if (currentListKey) {
-        if (!Array.isArray(meta[currentListKey])) meta[currentListKey] = [];
-        meta[currentListKey].push(line.replace(/^\s*-\s*/, '').replace(/^["']|["']$/g, '').trim());
-      }
+    if (!line || line.trimStart().startsWith('#')) continue;
+    const listMatch = line.match(/^\s+-\s+(.*)$/);
+    if (listMatch && currentListKey) {
+      meta[currentListKey].push(listMatch[1].trim().replace(/^["']|["']$/g, ''));
       continue;
     }
-    const colon = line.indexOf(':');
-    if (colon === -1) continue;
-    const key = line.slice(0, colon).trim();
-    let val = line.slice(colon + 1).trim();
+    const kvMatch = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+    if (!kvMatch) continue;
+    const [, key, rawVal] = kvMatch;
+    const val = rawVal.trim();
     currentListKey = null;
     if (val === '' || val === '[]') {
       meta[key] = [];
@@ -68,9 +78,59 @@ function parseFrontmatter(content) {
   return meta;
 }
 
+function findBrokenRelativeLinks(filePath, text) {
+  const broken = [];
+  const dir = path.dirname(filePath);
+  const relSource = path.relative(HOME_REPO, filePath);
+  let fence = null;
+  for (const rawLine of text.replace(/\r\n/g, '\n').split('\n')) {
+    const trimmed = rawLine.trimStart();
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      const mark = trimmed.slice(0, 3);
+      fence = fence === mark ? null : fence || mark;
+      continue;
+    }
+    if (fence !== null) continue;
+    const lineNoInlineCode = rawLine.replace(/`[^`]*`/g, '');
+    const linkRe = /!?\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)/g;
+    let m;
+    while ((m = linkRe.exec(lineNoInlineCode)) !== null) {
+      let target = m[1];
+      if (target.startsWith('<') && target.endsWith('>')) target = target.slice(1, -1);
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith('#') || target.includes('{')) continue;
+      const targetPath = target.split('#')[0];
+      if (!targetPath) continue;
+      let decoded = targetPath;
+      try {
+        decoded = decodeURIComponent(targetPath);
+      } catch {
+        // Keep raw target if percent-encoding is malformed
+      }
+      const resolved = path.resolve(dir, decoded);
+      if (!fs.existsSync(resolved)) {
+        broken.push(`Broken relative link in ${relSource}: ${target}`);
+      }
+    }
+  }
+  return broken;
+}
+
+function checkRulesDir(dir, errors) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    const ruleFile = path.join(dir, entry.name);
+    const meta = parseFrontmatter(fs.readFileSync(ruleFile, 'utf8'));
+    if (!meta || !VALID_TRIGGERS.has(meta.trigger)) {
+      errors.push(`Antigravity rule missing valid 'trigger' frontmatter: ${ruleFile}`);
+    }
+  }
+}
+
 const errors = [];
 const ids = new Map();
 const records = [];
+let checkedLinks = 0;
 
 for (const relDir of RECORD_DIRS) {
   const absDir = path.join(HOME_REPO, relDir);
@@ -128,16 +188,18 @@ for (const rec of records) {
   }
 }
 
-if (fs.existsSync(RULES_DIR)) {
-  for (const entry of fs.readdirSync(RULES_DIR, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
-    const ruleFile = path.join(RULES_DIR, entry.name);
-    const meta = parseFrontmatter(fs.readFileSync(ruleFile, 'utf8'));
-    if (!meta || !VALID_TRIGGERS.has(meta.trigger)) {
-      errors.push(`Antigravity rule missing valid 'trigger' frontmatter: ${ruleFile}`);
-    }
+for (const relDir of LINK_SCAN_DIRS) {
+  const absDir = path.join(HOME_REPO, relDir);
+  for (const file of walkMarkdown(absDir)) {
+    const text = fs.readFileSync(file, 'utf8');
+    const broken = findBrokenRelativeLinks(file, text);
+    checkedLinks += 1;
+    errors.push(...broken);
   }
 }
+
+checkRulesDir(ADAPTER_RULES_DIR, errors);
+checkRulesDir(RULES_DIR, errors);
 
 if (errors.length > 0) {
   console.error(`VALIDATION FAILED (${errors.length} errors):`);
@@ -145,4 +207,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`VALIDATION PASSED: ${records.length} governed records verified, 0 secret leaks, 0 broken links.`);
+console.log(`VALIDATION PASSED: ${records.length} governed records verified, ${checkedLinks} docs link-checked, 0 secret leaks, 0 broken links.`);

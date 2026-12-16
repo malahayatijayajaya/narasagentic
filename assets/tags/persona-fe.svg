@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="188" height="24" role="img" aria-label="Persona: /fe · UI &amp; A11y">
+  <title>Persona: /fe · UI &amp; A11y</title>
+  <clipPath id="r"><rect width="188" height="24" rx="5" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="72" height="24" fill="#0f172a"/>
+    <rect x="72" width="116" height="24" fill="#7e22ce"/>
+    <circle cx="11" cy="12" r="3.2" fill="#c084fc"/>
+  </g>
+  <g fill="#f8fafc" text-anchor="middle" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" font-weight="600">
+    <text x="41" y="15.5">Persona</text>
+    <text x="130" y="15.5">/fe · UI &amp; A11y</text>
+  </g>
+</svg>

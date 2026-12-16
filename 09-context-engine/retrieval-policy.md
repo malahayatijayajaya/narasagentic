@@ -16,8 +16,8 @@ Agents MUST NOT dump the entire Home Repository into the context window. Follow 
    5. Relevant `03-knowledge-base/` patterns and `06-skills/` runbooks.
 4. **Context Validation:** Verify `status: validated` (ignore `deprecated`/`archived`/`rejected`), check `applicability` against active project stack, and check `supersedes:` chains.
 5. **Context Assembly (Level 3–4):** Read full Markdown bodies and source/evidence files **only** for validated matching items.
-6. **Context Delivery:** Apply selected standards/prevention rules during execution and state briefly which Home Repo records guided key decisions.
-7. **Context Evaluation:** After execution, assess whether retrieved context helped, missed an existing error, or revealed a new reusable lesson.
+6. **Context Delivery & Token Ceiling:** Apply selected standards/prevention rules during execution, honor project `CONTEXT.md` **Context Exclusion (`Do NOT load:`)** lists, and keep per-step assembled context under `~8,000` tokens (*prevent rather than compress* to avoid **Context Rot**). State briefly which Home Repo records guided key decisions.
+7. **Context Evaluation & Closed-Loop Learning:** After execution, verify **Evidence-Only Completion** (*Test-Witness* `exit code 0`), assess whether retrieved context helped or missed an existing error, and check `scripts/aggregate-failures.mjs` when recurring failures (`>= 2–3x`) appear.
 
 ---
 
@@ -37,3 +37,4 @@ Agents MUST NOT dump the entire Home Repository into the context window. Follow 
 - **Correctness > Recency:** A validated invariant outranks an unverified recent note.
 - **Keyword/Metadata Match != Blind Applicability:** Always check `applicability` / `tech_stack` before importing patterns across repositories.
 - **Search Before Creating:** Always search `05-error-intelligence/` (`rg` or index lookup) before opening any new incident or prevention proposal.
+- **Separate Factory from Product:** Keep stable reference material (`_shared/`, `02-engineering-standards/`) isolated from per-run working outputs (`output/`, `scratch/`) and enforce **Referential Integrity** via relative Markdown links.

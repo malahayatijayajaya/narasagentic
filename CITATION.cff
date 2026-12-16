@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "NarasAgentic: Persistent Engineering Intelligence System for AI Coding Agents"
+message: "If you use this engineering governance framework, context engine, or guardrail harness in research or production workflows, please cite it as below."
+type: software
+authors:
+  - alias: "malahayatijayajaya"
+    name: "Malahayati Jaya"
+repository-code: "https://github.com/malahayatijayajaya/narasagentic"
+url: "https://github.com/malahayatijayajaya/narasagentic"
+abstract: >-
+  NarasAgentic is a platform-independent, filesystem-first persistent memory,
+  scale-adaptive SDLC governance, and deterministic safety-harness system for AI
+  coding agents. It combines four-level progressive disclosure, risk-based
+  delivery tracks (Track 0/1/2), context-pressure telemetry, pre-completion
+  Test-Witness verification, and mutation-tested self-evaluation without
+  requiring external runtime dependencies or LLM-in-hook overhead.
+keywords:
+  - agentic-engineering
+  - context-engineering
+  - persistent-memory
+  - progressive-disclosure
+  - software-engineering-governance
+  - mutation-testing
+  - owasp-aisvs
+license: MIT
+version: "2.0.0"
+date-released: "2026-12-16"

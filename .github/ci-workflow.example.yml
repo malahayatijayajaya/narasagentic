@@ -1,0 +1,34 @@
+name: Governance & Self-Evaluation CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Validate Memory, Unit Tests & Mutation Self-Eval (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout NarasAgentic
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate Memory, YAML Frontmatter & Relative Links
+        run: node scripts/validate-memory.mjs
+
+      - name: Verify Index Synchronization
+        run: node scripts/build-indexes.mjs --check
+
+      - name: Run Full Self-Evaluation & 5-Mutant Fault Injection
+        run: node scripts/self-eval.mjs

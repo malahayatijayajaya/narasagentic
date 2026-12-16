@@ -1,0 +1,28 @@
+name: RFC / Memory Change Proposal
+description: Propose a new engineering standard, prevention rule, or workflow upgrade via 11-change-management/
+title: "[RFC] "
+labels: ["rfc: proposal", "governance"]
+body:
+  - type: dropdown
+    id: track
+    attributes:
+      label: Delivery Track
+      options:
+        - "Track 1: Spec-Delta / Standard Extension"
+        - "Track 2: Architecture / Multi-Module Change"
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Problem Statement & Evidence
+      description: Cite recurring failures, evaluation gaps, or architectural motivation (generalized, zero private paths).
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed Specification / Files Affected
+      description: List target canonical paths, Ponytail rung, and verification plan.
+    validations:
+      required: true
