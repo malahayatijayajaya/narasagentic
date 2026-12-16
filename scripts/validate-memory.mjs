@@ -11,6 +11,17 @@ const RECORD_DIRS = [
   '05-error-intelligence',
   '11-change-management/proposals',
 ];
+const LINK_SCAN_DIRS = [
+  '00-governance',
+  '01-agent-instructions',
+  '02-engineering-standards',
+  '03-knowledge-base',
+  '04-memory',
+  '05-error-intelligence',
+  '09-context-engine',
+  '10-evaluation',
+  '11-change-management',
+];
 const VALID_STATUSES = new Set(['proposed', 'validated', 'deprecated', 'rejected', 'archived']);
 const VALID_TRIGGERS = new Set(['always_on', 'model_decision', 'glob', 'manual']);
 const SECRET_PATTERNS = [
@@ -67,9 +78,47 @@ function parseFrontmatter(content) {
   return meta;
 }
 
+function findBrokenRelativeLinks(filePath, text) {
+  const broken = [];
+  const dir = path.dirname(filePath);
+  const relSource = path.relative(HOME_REPO, filePath);
+  let fence = null;
+  for (const rawLine of text.replace(/\r\n/g, '\n').split('\n')) {
+    const trimmed = rawLine.trimStart();
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      const mark = trimmed.slice(0, 3);
+      fence = fence === mark ? null : fence || mark;
+      continue;
+    }
+    if (fence !== null) continue;
+    const lineNoInlineCode = rawLine.replace(/`[^`]*`/g, '');
+    const linkRe = /!?\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)/g;
+    let m;
+    while ((m = linkRe.exec(lineNoInlineCode)) !== null) {
+      let target = m[1];
+      if (target.startsWith('<') && target.endsWith('>')) target = target.slice(1, -1);
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith('#') || target.includes('{')) continue;
+      const targetPath = target.split('#')[0];
+      if (!targetPath) continue;
+      let decoded = targetPath;
+      try {
+        decoded = decodeURIComponent(targetPath);
+      } catch {
+        // Keep raw target if percent-encoding is malformed
+      }
+      const resolved = path.resolve(dir, decoded);
+      if (!fs.existsSync(resolved)) {
+        broken.push(`Broken relative link in ${relSource}: ${target}`);
+      }
+    }
+  }
+  return broken;
+}
+
 const errors = [];
 const ids = new Map();
 const records = [];
+let checkedLinks = 0;
 
 for (const relDir of RECORD_DIRS) {
   const absDir = path.join(HOME_REPO, relDir);
@@ -127,6 +176,16 @@ for (const rec of records) {
   }
 }
 
+for (const relDir of LINK_SCAN_DIRS) {
+  const absDir = path.join(HOME_REPO, relDir);
+  for (const file of walkMarkdown(absDir)) {
+    const text = fs.readFileSync(file, 'utf8');
+    const broken = findBrokenRelativeLinks(file, text);
+    checkedLinks += 1;
+    errors.push(...broken);
+  }
+}
+
 if (fs.existsSync(RULES_DIR)) {
   for (const entry of fs.readdirSync(RULES_DIR, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
@@ -144,4 +203,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`VALIDATION PASSED: ${records.length} governed records verified, 0 secret leaks, 0 broken links.`);
+console.log(`VALIDATION PASSED: ${records.length} governed records verified, ${checkedLinks} docs link-checked, 0 secret leaks, 0 broken links.`);

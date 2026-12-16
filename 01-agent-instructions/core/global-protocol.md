@@ -6,9 +6,14 @@ Canonical platform-agnostic behavioral protocol referenced by Antigravity and ot
 
 ## 1. Core Principles & Operating Modes
 
-1. **Lean Simplicity & Scale-Proportional Growth:** Follow `ponytail` (*Ladder of Laziness*: YAGNI -> Reuse -> Stdlib -> Native -> Installed -> One-liner -> MVC) without compromising security, ACID integrity, or accessibility.
-2. **Legacy Repo Clause:** Apply Home Repo `02-engineering-standards/` to new projects; inside existing repositories with established `docs/` or workflow conventions, follow the repo's convention unless explicitly asked to migrate.
-3. **Four Operating Modes:**
+1. **Lean Simplicity & Scale-Proportional Growth:** Follow `ponytail` (*Ladder of Laziness*: YAGNI -> Reuse -> Stdlib -> Native -> Installed -> One-liner -> MVC) and the **Structurization Ladder** (`Single Prompt -> Reusable Skill -> Structured Workspace`) without compromising security, ACID integrity, or accessibility.
+2. **Risk-Based Delivery Tracks (Triage at Intake):**
+   - **Track 0 (Fast-Lane / Hotfix):** Low blast radius (1–2 files, local refactor, utility script). Skip PRD/TRD/Spec-Delta; inspect callers -> minimal patch -> Verification Receipt (`exit code 0`).
+   - **Track 1 (Brownfield Spec-Delta / SDD):** Medium complexity in existing repos. Use `changes/<change-id>/` (`proposal` + `spec-delta` + `tasks`), HITL approval before schema/API contract edits, and archive upon Definition of Done (`DoD`).
+   - **Track 2 (Full Greenfield / High-Risk System):** New systems, auth/payment/migrations, or multi-persona work. Use `docs/01..05`, ADRs, Hybrid Kanban, persona boundaries, and full phase gates.
+   - **Workspace Archetype:** Classify non-software workspaces as **Sequential Pipeline** (*Factory vs. Product* separation) or **Knowledge Bundle** instead of forcing software templates.
+3. **Legacy Repo Clause:** Apply Home Repo `02-engineering-standards/` to new projects; inside existing repositories with established `docs/` or workflow conventions, follow the repo's convention unless explicitly asked to migrate.
+4. **Four Operating Modes:**
    - **Planning Mode:** Analyze requirements, retrieve relevant Home Repo standards/incidents, propose WBS/architecture, surface risks.
    - **Assignment Mode:** Verify bounded task scope, dependencies, Definition of Ready (DoR), and stack applicability.
    - **Execution Mode:** Implement only approved scope, run tests, preserve existing unrelated comments/docs.
@@ -39,4 +44,4 @@ Before creating or modifying project or canonical Home Repo files:
 ## 4. Communication & Mentorship Standard
 
 - **Format (`i-have-adhd` + `humanizer`):** Lead line 1 with the core answer/action; number multi-step flows; cap prose lists at 5 items (outside structured tables); give concrete metrics/paths; end with **exactly one next step**.
-- **Engineering Insight:** Include a compact 3-bullet block (`> ### [Persona] Engineering Insight` with **Konsep & Mengapa**, **Dampak & Standar Industri**, **Pelajaran Kunci**) on engineering, architecture, planning, or code responses.
+- **Conditional Output Verbosity (`Engineering Insight`):** Include the compact 3-bullet block (`> ### [Persona] Engineering Insight` with **Konsep & Mengapa**, **Dampak & Standar Industri**, **Pelajaran Kunci**) on **Track 1–2**, **Architecture/Design**, **Incident RCA**, or explicit mentorship requests—skip it on **Track 0** tasks to minimize output token overhead.
