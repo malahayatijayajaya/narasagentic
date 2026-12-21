@@ -48,4 +48,7 @@ Every knowledge item must carry: `id`, `project_id`, `type`, `source_refs[]` (`p
   - **Track 0:** Quick lookup (`ei retrieve --budget 2000`) when touching shared files.
   - **Track 1–2:** Run `ei retrieve` + `ei impact` before design/Spec-Delta; attach compact EI Impact Summary to approval proposal; run `ei validate` after changes; run `ei update` + `ei render-docs` before closing.
 - **Human-Readable Failure Reports:** Every integrity failure/warning must explain (1) *what* failed, (2) *why it matters to business/system*, and (3) *concrete action to resolve*.
-- **Default Strictness:** `ei validate` exits `1` on hard integrity violations (rule conflicts, workflow bypass, foreign `project_id`, broken refs, duplicate SoT). Soft warnings (`stale`, `inferred`, `unknown`, doc drift) warn cleanly unless `--strict` is set.
+- **Default Strictness & Enforcement Matrix:**
+  - **Track 0 (simple utility/hotfix):** Skip `.ei/` completely (do not generate empty ontology or graphs).
+  - **Track 1 (standard brownfield):** `.ei/` is optional/recommended; `ei validate` exits `1` on hard integrity errors (`CONTRADICTING_KNOWLEDGE`, `WORKFLOW_BYPASS`, `DUPLICATE_SOURCE_OF_TRUTH`, `CROSS_PROJECT_LEAK`, `BROKEN_GRAPH_EDGE`, `INVALID_JSON_SYNTAX`) and warns on `stale`/`unknown`/`BROKEN_INFERRED_EDGE`.
+  - **Track 2 (complex, money/auth/multi-module/approval):** `.ei/` is **mandatory**; run `ei validate --strict` before milestone sign-off so `unknown`, `stale`, unverified rules, and doc drift must be resolved or explicitly waived by the human.

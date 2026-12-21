@@ -53,9 +53,8 @@ function isSoftwareRepo(dir) {
 }
 
 function isContainerRoot(dir) {
-  const normDir = norm(dir).replace(/\/+$/, '');
-  if (normDir === 'c:/projects') return true;
   if (fs.existsSync(path.join(dir, '.git')) || hasProjectMarker(dir)) return false;
+  if (fs.existsSync(path.join(dir, '.ei', 'config.json'))) return false;
   return false;
 }
 

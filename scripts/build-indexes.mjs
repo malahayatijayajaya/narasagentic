@@ -132,14 +132,15 @@ const projIndex = [
   '',
   '> **Auto-generated from [projects.yaml](projects.yaml)** via `node scripts/build-indexes.mjs`. Edit `projects.yaml` only — do not edit this index manually.',
   '',
-  '| ID | Project Name | Local Path | Track | `.ei/` | Stack | Entrypoint | Status |',
-  '| :--- | :--- | :--- | :---: | :---: | :--- | :--- | :---: |',
+  '| ID | Project Name | Local Path | Track | `.ei/` | Stack | Entrypoint | Notes / Exceptions | Status |',
+  '| :--- | :--- | :--- | :---: | :---: | :--- | :--- | :--- | :---: |',
   ...projects.map((p) => {
     const stackStr = Array.isArray(p.stack) ? p.stack.slice(0, 4).join(', ') : (p.stack || '-');
     const eiStr = p.ei_enabled === 'true' || p.ei_enabled === true ? 'Yes' : 'No';
     const wt = Array.isArray(p.worktrees) && p.worktrees.length ? ` (+ \`${p.worktrees.join(', ')}\`)` : '';
     const entry = p.instruction_entrypoint ? `\`${p.instruction_entrypoint}\`` : '-';
-    return `| \`${p.project_id}\` | **${p.name}** | \`${p.repository_path}\`${wt} | \`${p.track || '-'}\` | ${eiStr} | ${stackStr} | ${entry} | \`${p.status || 'active'}\` |`;
+    const note = [p.stack_notes, p.notes].filter(Boolean).join(' ') || '-';
+    return `| \`${p.project_id}\` | **${p.name}** | \`${p.repository_path}\`${wt} | \`${p.track || '-'}\` | ${eiStr} | ${stackStr} | ${entry} | ${note.replace(/\|/g, '\\|')} | \`${p.status || 'active'}\` |`;
   }),
   '',
   '## Known Workstation Caveats',

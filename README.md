@@ -46,13 +46,21 @@ Pusat kecerdasan engineering lintas proyek untuk AI coding agent — **filesyste
 | [11-change-management/](11-change-management/changelog.md) | `proposals/` (staging agen), `changelog.md`, `archive/` | **Agent boleh draf** di `proposals/` |
 | [scripts/](scripts/validate-memory.mjs) | Validator, index builder, hooks, & mesin `scripts/ei/` (Node `v24+`) | Human-maintained (wajib approval) |
 
+## Cara Kerja 80/20 & Prioritas Saat Bentrok
+
+- **Default Loop:** `Orient (INDEX / ei retrieve + impact) → Check Unknowns → Build & Test → Sync (ei update + render-docs + validate) → Report`.
+- **80% Otomatis:** agen membaca konteks, menguji perubahan (maks 3 percobaan), menyinkronkan `.ei/` + `docs/ontology/`, dan mencatat milestone.
+- **20% Wajib Manusia:** aturan bisnis yang `unknown`/ambigu, konflik `intended` vs `actual`, perubahan `PRD`/`TRD`/skema DB/API, dependency baru, operasi destruktif, dan promosi ke Home Repo.
+- **Urutan Kebenaran (Tertinggi → Terendah):** `Safety/AISVS` > `Approved Business Intent (intended)` > `Explicit Project Overrides` > `Observed Code & Tests (actual/verified)` > `Unverified AI Inferences`.
+
 ## Menambah & Merawat Proyek
 
 1. **Proyek sederhana (`Track 0`):** Cukup `README.md`, kode, dan test dasar. Tambahkan entri di `08-project-registry/projects.yaml` dengan `track: Track 0` dan `ei_enabled: false`. **Tidak perlu `.ei/`.**
-2. **Proyek sedang/kompleks (`Track 1–2`):**
+2. **Proyek sedang (`Track 1`) / kompleks (`Track 2`):**
    ```powershell
    node C:\engineering-intelligence-home\scripts\scaffold-project-context.mjs --project "<dir>" --apply --init-ei
    ```
+   Pada `Track 2` (uang, auth, approval, multi-modul), jalankan `ei validate --strict` sebelum sign-off milestone.
 3. **Merawat Home Repo (setelah perubahan yang disetujui):**
    ```powershell
    node C:\engineering-intelligence-home\scripts\build-indexes.mjs

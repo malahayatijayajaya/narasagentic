@@ -28,3 +28,12 @@ Evidence-backed verification across live cross-workspace `agy` CLI executions, s
 - `node --test C:\engineering-intelligence-home\scripts\test-home-system.mjs` -> `6 pass, 0 fail, 0 skipped` (`exit code 0`)
 - Live `agy.exe -p` in `C:\backup\Bu Ria` -> `[HomeRepo Active]` + `PRJ-001` + `PREV-001..003` (`agy_exit=0`)
 - Live `agy.exe -p` in `C:\projects` -> `[HomeRepo Active]` + `PRJ-002` + `INC-2026-001` + `memory-steward` (`agy_exit=0`)
+
+---
+
+## 3. Current Verified State (`2026-12-21`, post `CHG-2026-007` & `CHG-2026-008`)
+
+- `node scripts/self-eval.mjs` -> `exit code 0`: Governance & Link Validator `PASS`, Index Sync `PASS` (`3` indexes), Unit & Hook Tests `21/21 passed`, Mutation Testing `10/10 killed (100%)`.
+- Removed `graphify` adapter & `06-skills/graphify/` (`f15045a`); `06-skills/` now holds `21` skill directories.
+- Real-world `C:\projects` `.ei/` rebuild + validate (`--no-docs-check`): `139` nodes, `33` edges, `0` errors, `1` real warning (`ONT-MAL-006` multi-table `source_of_truth`). Signal-to-noise rose from `0.06%` (`1/1,576`) to `100%` (`1/1`).
+- Home Repo footprint: core intelligence (`00..05`, `07..11`, `scripts/`) is `0.31 MB` (`82` files); `06-skills/` accounts for `5.15 MB` (`~220` files).
