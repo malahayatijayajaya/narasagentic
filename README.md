@@ -4,13 +4,13 @@
 
 <br /><br />
 
-# NarasAgentic v2.0
+# NarasAgentic v2.1
 
-**A Filesystem-First Persistent Memory, Scale-Adaptive SDLC Governance, and Mutation-Verified Runtime Harness for AI Coding Agents**
+**A Filesystem-First Persistent Memory, Per-Project Engineering Intelligence Engine (Ontology · Knowledge Graph · Hybrid RAG), and Mutation-Verified Harness for AI Coding Agents**
 
 <p>
   <a href="scripts/self-eval.mjs">
-    <img src="https://img.shields.io/badge/Self--Eval-10%2F10%20Tests%20%C2%B7%205%2F5%20Mutants-15803d.svg?style=flat" alt="Self-Eval: 10/10 Tests and 5/5 Mutants" />
+    <img src="https://img.shields.io/badge/Self--Eval-18%2F18%20Tests%20%C2%B7%2010%2F10%20Mutants-15803d.svg?style=flat" alt="Self-Eval: 18/18 Tests and 10/10 Mutants" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-0d9488.svg?style=flat" alt="License: MIT" />
@@ -18,30 +18,31 @@
   <a href="CITATION.cff">
     <img src="https://img.shields.io/badge/Citation-CITATION.cff-4338ca.svg?style=flat" alt="Citation File Format" />
   </a>
-  <img src="https://img.shields.io/badge/Node.js-%E2%89%A5%2018-334155.svg?style=flat&logo=node.js&logoColor=white" alt="Node.js >= 18" />
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A5%2024%20(Zero%20Deps)-334155.svg?style=flat&logo=node.js&logoColor=white" alt="Node.js >= 24 Zero Deps" />
   <a href=".github/ci-workflow.example.yml">
     <img src="https://img.shields.io/badge/CI%20Template-Ubuntu%20%2B%20Windows-2563eb.svg?style=flat&logo=githubactions&logoColor=white" alt="CI Template: Ubuntu + Windows" />
   </a>
 </p>
 
 <p>
-  <a href="#3-system-architecture"><img src="assets/tags/architecture.svg" alt="Architecture: Filesystem-First" /></a>
-  <a href="#4-scale-adaptive-sdlc--delivery-tracks"><img src="assets/tags/delivery-tracks.svg" alt="Delivery Tracks: 0, 1, 2" /></a>
+  <a href="#3-architecture--whats-inside"><img src="assets/tags/architecture.svg" alt="Architecture: Filesystem-First" /></a>
+  <a href="#5-daily-workflow-how-to-actually-use-it"><img src="assets/tags/delivery-tracks.svg" alt="Delivery Tracks: 0, 1, 2" /></a>
   <a href="09-context-engine/retrieval-policy.md"><img src="assets/tags/context-budget.svg" alt="Context Budget <= 8,000 Tokens" /></a>
   <a href="01-agent-instructions/core/global-protocol.md"><img src="assets/tags/security.svg" alt="OWASP AISVS C5 C9 C10" /></a>
-  <a href="#6-empirical-verification--mutation-testing"><img src="assets/tags/mutation-testing.svg" alt="Mutation Eval: 5/5 Killed" /></a>
+  <a href="#8-verification--mutation-testing"><img src="assets/tags/mutation-testing.svg" alt="Mutation Eval: 10/10 Killed" /></a>
   <a href="scripts/setup.mjs"><img src="assets/tags/zero-deps.svg" alt="Runtime: Node.js Stdlib" /></a>
 </p>
 
 <p>
-  <a href="#1-abstract">Abstract</a> ·
-  <a href="#2-comparative-framework-matrix">Comparison</a> ·
-  <a href="#3-system-architecture">Architecture</a> ·
-  <a href="#4-scale-adaptive-sdlc--delivery-tracks">Delivery Tracks</a> ·
-  <a href="#5-deterministic-runtime-harness">Hooks</a> ·
-  <a href="#6-empirical-verification--mutation-testing">Self-Evaluation</a> ·
-  <a href="#7-reproducible-quickstart-2-minutes">Quickstart</a> ·
-  <a href="#9-governance-privacy--citation">Citation</a>
+  <a href="#1-why-this-exists">Why It Exists</a> ·
+  <a href="#2-strengths-vs-honest-limits">Strengths &amp; Limits</a> ·
+  <a href="#3-architecture--whats-inside">What's Inside</a> ·
+  <a href="#4-quickstart-2-minutes-on-a-new-laptop">Quickstart</a> ·
+  <a href="#5-daily-workflow-how-to-actually-use-it">How to Use It</a> ·
+  <a href="#6-engineering-intelligence-engine-std-ei-001">Ontology · Graph · RAG</a> ·
+  <a href="#7-exploit-for-good-playbook">Exploit for Good</a> ·
+  <a href="#8-verification--mutation-testing">Self-Eval</a> ·
+  <a href="#10-governance-privacy--citation">Citation</a>
 </p>
 
 </div>
@@ -49,44 +50,63 @@
 ---
 
 > [!IMPORTANT]
-> **Portable Public Distribution:** Every template, registry entry, hook script, and incident record in this repository uses relative paths (`{{HOME_REPO_PATH}}`, `path.resolve`, `os.homedir()`) and synthetic identifiers. Personal workspace directories and API credentials are excluded and verified against OWASP AISVS C5 checks.
+> **Portable Public Distribution:** Every template, hook, registry entry, and Engineering Intelligence module in this repo resolves paths dynamically (`{{HOME_REPO_PATH}}`, `path.resolve`, `os.homedir()`). Personal workspace paths, client data, and secrets are excluded and checked automatically against OWASP AISVS C5 patterns.
 
-## 1. Abstract
+## 1. Why This Exists
 
-Autonomous coding agents operating across multi-repository workspaces exhibit three structural failure modes:
+Most AI coding setups break in the same three predictable ways the moment you juggle more than one project:
 
-1. **Stateless Amnesia:** Lessons learned, architectural decision records (ADRs), and recurring platform bugs vanish when a conversation terminates or switches repositories.
-2. **Context Rot & Ceremony Bloat:** Loading monolithic global prompts (`AGENTS.md` / `CLAUDE.md`) degrades attention allocation, while forcing full waterfall artifacts onto trivial hotfixes wastes output tokens.
-3. **Unverified Completion Claims:** Without deterministic runtime enforcement, agents can overlook modified files, silently drift out of context budgets, or hallucinate verification passes.
+1. **You keep repeating yourself:** Conventions, Git hygiene, database invariants, and painful platform bugs vanish when a session ends or you switch laptops.
+2. **Prompts get fat and fuzzy:** Dumping everything into a giant root `AGENTS.md` or `CLAUDE.md` drains attention on irrelevant rules while burying the two rules that actually matter for the file you are editing.
+3. **Green claims without proof:** Agents happily say "done and tested" after editing code without running a single real check, or silently write secrets and drift docs out of sync.
 
-**NarasAgentic** operationalizes a **Filesystem-First Persistent Context & Memory Architecture** (`00`–`11`) coupled with a thin platform adapter (`adapter/antigravity/`) and deterministic Node.js stdlib runtime hooks (`scripts/hooks/`). Rather than introducing brittle vector databases or token-consuming LLM-in-hook loops, governance rules, episodic memories, progressive retrieval policies, and fault-injection verification live as version-controlled, human-governed Markdown and zero-dependency Node.js artifacts.
+**NarasAgentic** fixes that without spinning up a vector database, Docker stack, or LLM-powered middleware. It combines:
+- A **Filesystem-First Institutional Memory** (`00`–`11`) written in plain Markdown, YAML, and Git.
+- A **Thin Portable Adapter** (`adapter/antigravity/`) wired in 2 minutes via `scripts/setup.mjs`.
+- **Zero-LLM Deterministic Runtime Hooks** (`scripts/hooks/`) that guard writes, block secrets, monitor context pressure, and demand real verification receipts.
+- A **Per-Project Engineering Intelligence Engine** (`scripts/ei/`, `STD-EI-001`) that maps any repo's business ontology, JSONL knowledge graph, and hybrid BM25 + synonym + RRF + graph retrieval — completely isolated inside `<repo>/.ei/`.
+
+You stay in control. Everything is readable by humans, diffable in Git, and portable to Cursor, VS Code, Claude Code, or whatever tool comes next.
 
 ---
 
-## 2. Comparative Framework Matrix
+## 2. Strengths vs. Honest Limits
 
-| Architectural Property | Ad-Hoc Prompting | Flat Root `AGENTS.md` | **NarasAgentic v2.0** |
+### Why It's Worth Adopting (Strengths)
+
+| Dimension | Ad-Hoc Prompting | Flat Root `AGENTS.md` | **NarasAgentic v2.1** |
 | :--- | :---: | :---: | :---: |
-| **Cross-Project Institutional Memory** (`03`–`05`) | ❌ Ephemeral | ⚠️ Project-bound only | ✅ Canonical SoT + thin adapter |
-| **4-Level Progressive Disclosure** (`<= 8,000` tok/step) | ❌ Unbounded | ❌ Monolithic preload | ✅ `INDEX.md` -> JIT + `Do NOT load:` |
-| **Scale-Adaptive Delivery Tracks (`Track 0 / 1 / 2`)** | ❌ None | ❌ Fixed ceremony | ✅ Hotfix / Spec-Delta / Full SDLC |
-| **Human-Governed Learning Gate** | ❌ Implicit | ❌ Manual copy-paste | ✅ `proposals/` -> HITL -> `archive/` |
-| **Live Context Pressure Proof** (disk bytes + steps) | ❌ None | ❌ None | ✅ `PreInvocation` debounced alert |
-| **Pre-Completion Test-Witness Gate** | ❌ Self-reported | ❌ Self-reported | ✅ `PostToolUse` + `Stop` gate |
-| **Mutation-Tested Verification Harness** | ❌ None | ❌ Manual lint | ✅ 5-Mutant Fault Injection (`100%`) |
-| **OWASP AISVS Hygiene & Secret Redaction** | ❌ Unchecked | ❌ Manual | ✅ `write-guard` + `failure-collector` |
+| **Cross-Project Memory (`03`–`05`)** | Lost per chat | Stuck in 1 repo | Canonical SoT + thin global adapter |
+| **Context Efficiency (`<= 8,000` tok/step)** | Unbounded | Monolithic preload | 4-level `INDEX.md` progressive disclosure + `ei retrieve` budget |
+| **Proportional Process (`Track 0 / 1 / 2`)** | None | Same ceremony always | Hotfix / Spec-Delta / Full SDLC |
+| **Ontology · Graph · RAG (`STD-EI-001`)** | None | None | Pure Node.js `.ei/` per repo + generated `docs/ontology/` |
+| **Human-Governed Learning** | Implicit | Manual copy-paste | `proposals/` → human approval → canonical |
+| **Runtime Guardrails & Proof** | Trust the LLM | Trust the LLM | `write-guard` + `context-monitor` + `test-witness` |
+| **Fault-Injection Verification** | None | Manual lint | `18/18` unit/hook tests + **`10/10` mutants killed** |
+| **Infrastructure Lock-In** | Tool-bound | Single file | Zero external deps; plain Markdown/JSONL/Git |
+
+### Realistic Limits (What This Repo Does *Not* Do Yet)
+
+Being optimistic only helps if you also see the sharp edges clearly:
+
+1. **Strong Engine, Starter Memory:** The governance, hooks, skills, and EI engine are battle-tested, but the bundled `03–05` knowledge records (`3` incidents, `3` prevention rules, `1` pattern, `2` memory notes) are intentionally minimal templates. The real payoff compounds as *you* add lessons from your own projects.
+2. **Hybrid Lexical + Graph RAG, *Not* Vector Embeddings:** `scripts/ei/retrieve.mjs` combines exact IDs, BM25, ontology synonyms, RRF, and BFS graph traversal. That keeps it instant, deterministic, and dependency-free — at the cost of no neural semantic embeddings for vague paraphrased queries.
+3. **Opt-In Per-Project `.ei/` Indexing:** `context-monitor.mjs` detects software repos missing `.ei/config.json` and *prompts* the agent to initialize it for Track 1–2 work. It does **not** silently run `ei init`, `ei update`, or `ei render-docs` on every save, keeping small scripts and non-code folders clutter-free.
+4. **Learning Curve for Beginners:** Concepts like `Track 0/1/2`, `Spec-Delta`, `RRF`, and mutation testing shine once you manage multi-file systems or several repos. If you only build a single weekend script, a plain 20-line `AGENTS.md` is faster.
+5. **Adapter Specificity:** Your *knowledge* is 100% platform-agnostic, while `adapter/antigravity/` targets Antigravity hooks and Windows-friendly Node `v24+` semantics (some bundled skills like `excel` also include Windows COM notes).
 
 ---
 
-## 3. System Architecture
+## 3. Architecture & What's Inside
 
-NarasAgentic enforces a strict separation between the **Thin Runtime Adapter** (installed into `~/.gemini/config/` via `setup.mjs`), the **Workspace Project Repo** (application code, PRDs, Spec-Deltas), and the **Canonical Home Repository** (immutable standards, memory indexes, and error intelligence).
+Three cleanly separated layers keep global wisdom from contaminating project state:
 
 ```mermaid
 flowchart LR
-    subgraph WS["Project Workspace (App Code · Spec-Deltas)"]
+    subgraph WS["Project Workspace (App Code · Spec-Deltas · .ei/)"]
         Router["Slim AGENTS.md (&lt; 60 lines)"]
-        Delta["changes/&lt;id&gt;/ · CONTEXT.md"]
+        EI["Isolated .ei/ (Ontology · Graph · Snapshot)"]
+        Docs["docs/ontology/ (Rendered for Humans)"]
     end
 
     subgraph AD["Thin Runtime Adapter (~/.gemini/config/)"]
@@ -97,48 +117,119 @@ flowchart LR
     subgraph HR["NarasAgentic Home Repository (Canonical SoT)"]
         L1["Level 1: INDEX.md Maps"]
         L2["Level 2–4: Standards · Patterns · RCA"]
+        Skills["22 Curated Skills (06-skills/)"]
         Prop["11-change-management/proposals/"]
-        Eval["self-eval.mjs (Unit + 5 Mutants)"]
+        Engine["scripts/ei/ + self-eval.mjs"]
     end
 
     Router -->|JIT Route| L1
     Global --> Hooks
     Hooks -->|SessionStart / PreInvocation| Router
     Hooks -->|PreToolUse Guard| HR
+    Hooks -->|EI Missing Prompt| Engine
+    Engine -->|ei init / update / render-docs| EI
+    EI --> Docs
     L1 -->|Relevant Domain Only| L2
-    Hooks -->|2+ Cross-Session Failures| Prop
+    Skills --> Router
     Prop -->|Explicit Human Approval| L2
-    HR --> Eval
 ```
 
-### Core Memory Taxonomy (Cognitive Triad)
+### Complete Directory Map
 
-| Memory Class | Repository Store | Lifecycle & Update Mechanism |
+| Directory | Contents & Responsibility | Write Gate |
 | :--- | :--- | :--- |
-| **Declarative** | [04-memory/declarative/](04-memory/INDEX.md) | Verifiable environment/runtime facts (`MEM-*`); updated via RFC proposal |
-| **Procedural** | [06-skills/](04-memory/procedural/README.md) (`20` skills) | Executable workflows & playbooks wired via `skills.json` |
-| **Episodic & Error RCA** | [05-error-intelligence/](05-error-intelligence/INDEX.md) | Sanitized incidents (`INC-*`), 5-Whys lessons, and active prevention rules (`PREV-*`) |
+| [00-governance/](00-governance/architecture-principles.md) | Architecture principles, memory lifecycle, repository boundaries | Human approval |
+| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Track `0/1/2` triage, 8-step approval protocol, AISVS C5/C9/C10 | Human approval |
+| [02-engineering-standards/](02-engineering-standards/INDEX.md) | `6` canonical standards: Docs/Kanban, Git/`ponytail`, BE, FE, QA/AISVS, **`STD-EI-001`** | Human approval |
+| [03-knowledge-base/](03-knowledge-base/INDEX.md) | Cross-project architectural patterns (`PAT-*`) & ADR references | Human approval |
+| [04-memory/](04-memory/INDEX.md) | Declarative (`MEM-*`), Procedural (`06-skills/`), Episodic (`EP-*`) memory | Human approval |
+| [05-error-intelligence/](05-error-intelligence/INDEX.md) | Sanitized incidents (`INC-*`), 5-Whys lessons (`LESSON-*`), prevention rules (`PREV-*`) | Human approval |
+| [06-skills/](04-memory/procedural/README.md) | **`22` curated skills** wired globally via `skills.json` | Human approval |
+| [07-templates/](07-templates/incident-template.md) | Templates for incidents, lessons, RFCs, project docs, and **`5` EI JSON schemas** | Human approval |
+| [08-project-registry/](08-project-registry/INDEX.md) | Sanitized template registry (`PRJ-001`) for multi-repo routing | Local only / template |
+| [09-context-engine/](09-context-engine/retrieval-policy.md) | 7-step retrieval pipeline, 4-level progressive disclosure, `<= 8k` token ceiling | Human approval |
+| [10-evaluation/](10-evaluation/baseline-validation-report.md) | Baseline Scenario `A`–`J` validation receipts | Evidence reports |
+| [11-change-management/](11-change-management/changelog.md) | Staging `proposals/`, immutable `changelog.md` (`CHG-2026-001..006`), `archive/` | Agents draft in `proposals/` |
+| [adapter/antigravity/](adapter/antigravity/AGENTS.md) | Portable Antigravity adapter (`AGENTS.md`, `4` personas, `rules/`, `hooks.json`, `skills.json`) | Human approval |
+| [scripts/](scripts/self-eval.mjs) | `validate-memory`, `build-indexes`, `scaffold-project-context`, `aggregate-failures`, `self-eval`, `setup`, `frontmatter` | Human approval |
+| [scripts/ei/](scripts/ei/cli.mjs) | **`9` pure Node.js modules** implementing `STD-EI-001` (init, update, retrieve, impact, path, validate, render-docs) | Human approval |
+| [scripts/hooks/](scripts/hooks/post-tool-dispatch.mjs) | **`6` zero-LLM hooks** (`session-check`, `context-monitor`, `write-guard`, `post-tool-dispatch`, `failure-collector`, `test-witness`) | Human approval |
+
+<details>
+<summary><strong>Browse All 22 Bundled Skills in 06-skills/</strong></summary>
+
+- **Governance, Memory & Process:** `memory-steward`, `engineering-standards`, `incident-rca`, `ponytail`
+- **Engineering Intelligence & Graphs:** `engineering-intelligence`, `graphify`
+- **Personas (Role-Bounded):** `pm`, `be`, `fe`, `qa`
+- **Backend, Security & QA:** `backend-engineering`, `qa-methodology`, `claude-security`
+- **Frontend & UI Craft:** `design-engineering`, `taste-skill`, `taste-skill-classics`, `imagegen-skills`
+- **Documents, Data & Communication:** `docx`, `excel`, `visual-explainer`, `humanizer`, `i-have-adhd`
+
+</details>
 
 ---
 
-## 4. Scale-Adaptive SDLC & Delivery Tracks
+## 4. Quickstart (2 Minutes on a New Laptop)
 
-To prevent unnecessary ceremony on trivial edits while preserving rigor on high-risk systems, every task is triaged at intake into one of three **Risk-Based Delivery Tracks** ([global-protocol.md](01-agent-instructions/core/global-protocol.md)):
+**Prerequisites:** `Git` and **`Node.js >= 24`** (zero `npm install`, zero Python required).
+
+### Step 1 — Clone & Dry-Run Preview
+
+```bash
+git clone https://github.com/malahayatijayajaya/narasagentic.git
+cd narasagentic
+node scripts/setup.mjs --dry-run
+```
+
+### Step 2 — Install the Portable Adapter
+
+```bash
+node scripts/setup.mjs
+```
+
+`setup.mjs` backs up any modified files in `~/.gemini/config/` (`.bak`), renders your machine's real absolute path into `AGENTS.md`, `4` persona briefs, `rules/`, `skills.json`, and `hooks.json`, and grants headless CLI read access so cross-workspace retrieval works immediately.
+
+### Step 3 — Verify Everything Works Locally
+
+```bash
+node scripts/validate-memory.mjs
+node scripts/build-indexes.mjs --check
+node scripts/self-eval.mjs
+```
+
+Expected result: `SELF-EVALUATION SCORECARD (PASS)` with **`18/18` tests** and **`10/10` mutants killed (`100%`)**.
+
+### Step 4 — Onboard Any Existing Project
+
+```bash
+# 1. Check first (no files touched)
+node scripts/scaffold-project-context.mjs --project /path/to/your-repo
+
+# 2. Apply slim AGENTS.md router (< 60 lines) + .agents/rules/
+node scripts/scaffold-project-context.mjs --project /path/to/your-repo --apply
+
+# 3. (Optional, recommended for Track 1–2 codebases) Initialize isolated .ei/
+node scripts/ei/cli.mjs init --project /path/to/your-repo
+```
+
+---
+
+## 5. Daily Workflow: How to Actually Use It
+
+Every task gets sized **before** work begins so you never bury a 5-line bugfix under enterprise paperwork:
 
 ```mermaid
 flowchart TD
-    Intake["Task Intake / Blast-Radius Triage"] --> T0["Track 0: Fast-Lane Hotfix<br/>1–2 files · utility scripts"]
-    Intake --> T1["Track 1: Brownfield Spec-Delta<br/>Multi-file feature · API/UI change"]
-    Intake --> T2["Track 2: Full Greenfield System<br/>New app · Auth/DB · Multi-Persona"]
+    Intake["New Task / Bug / Feature"] --> T0["Track 0: Fast-Lane Hotfix<br/>1–2 files · low blast radius"]
+    Intake --> T1["Track 1: Brownfield Spec-Delta<br/>Feature change in existing repo"]
+    Intake --> T2["Track 2: Full Greenfield / High-Risk<br/>New system · Auth · DB migration"]
 
-    T0 --> V0["Minimal Patch -> Verification Receipt (exit 0)<br/>(Skip Engineering Insight verbosity)"]
-    T1 --> V1["changes/&lt;id&gt;/ Spec-Delta (WHEN/THEN)<br/>HITL Contract Approval -> Archive on DoD"]
-    T2 --> V2["docs/01..05 · ADRs · Hybrid Kanban<br/>1-Hop Blast-Radius QA Sign-Off"]
+    T0 --> V0["Minimal patch -> real check (exit 0)"]
+    T1 --> V1["ei retrieve + ei impact -> changes/&lt;id&gt;/<br/>HITL approval -> ei validate & update"]
+    T2 --> V2["docs/01..05 · ADRs · Hybrid Kanban<br/>Multi-persona (/pm /be /fe /qa) + QA sign-off"]
 ```
 
-### Workspace Archetypes & Persona Separation of Concerns
-
-NarasAgentic classifies non-software and software workspaces cleanly (**Software Codebase**, **Sequential Pipeline** with immutable *Factory* templates vs per-run *Product* artifacts, or **Knowledge Bundle**) and isolates multi-agent authority across four non-overlapping personas:
+### Persona Separation of Concerns
 
 <p>
   <a href="adapter/antigravity/agents/pm.md"><img src="assets/tags/persona-pm.svg" alt="Persona: /pm" /></a>
@@ -147,141 +238,138 @@ NarasAgentic classifies non-software and software workspaces cleanly (**Software
   <a href="adapter/antigravity/agents/qa.md"><img src="assets/tags/persona-qa.svg" alt="Persona: /qa" /></a>
 </p>
 
-| Persona | Jurisdiction | Hard Boundary |
+| Persona | Owns | Hard Boundary |
 | :--- | :--- | :--- |
-| **`/pm`** | Discovery, Track triage, PRDs/TRDs, Spec-Deltas, Hybrid Kanban | **Forbidden** from editing application source code |
-| **`/be`** | System/DB architecture, API contracts, ACID transactions, backend tests | **Forbidden** from editing frontend UI markup or CSS |
-| **`/fe`** | Art direction, motion physics, WCAG 2.2 accessibility, UI stress checks | **Forbidden** from defining DB schemas or server logic |
-| **`/qa`** | Test strategy, 1-hop blast-radius regression, AISVS security audit | **Forbidden** from modifying production code or skipping tests |
+| **`/pm`** | Discovery, Track triage, PRDs/TRDs, Spec-Deltas, Hybrid Kanban, `ei render-docs` | **Cannot** edit app source code |
+| **`/be`** | System/DB architecture, API contracts, ACID transactions, backend tests | **Cannot** edit frontend markup/CSS |
+| **`/fe`** | Art direction, motion physics, WCAG 2.2 accessibility, UI stress checks | **Cannot** define DB schemas/server logic |
+| **`/qa`** | Test strategy, 1-hop blast-radius suites, `claude-security` audit, CI gates | **Cannot** modify production code or skip tests |
+
+### Capturing Lessons Safely (`/learn` Loop)
+
+1. When a bug repeats (`>= 2–3x`), run `node scripts/aggregate-failures.mjs` to inspect sanitized events logged by `failure-collector.mjs`.
+2. Draft a proposal in `11-change-management/proposals/PROP-YYYY-NNN-<slug>.md` (using `07-templates/memory-proposal-template.md`, `status: proposed`).
+3. Review the diff yourself. **Agents cannot promote proposals into `00..10` or `scripts/` without your explicit approval.**
+4. Once approved, promote to canonical docs, update `11-change-management/changelog.md`, and run `node scripts/self-eval.mjs`.
 
 ---
 
-## 5. Deterministic Runtime Harness
+## 6. Engineering Intelligence Engine (`STD-EI-001`)
 
-All runtime guardrails are implemented in **Zero-LLM Node.js stdlib hooks** (`scripts/hooks/`) configured in [adapter/antigravity/hooks.json](adapter/antigravity/hooks.json), eliminating hook latency, token burn, and recursive hook triggers.
+Inside any software repo, `scripts/ei/cli.mjs` builds a **strictly isolated** `<repo>/.ei/` store plus human-readable `docs/ontology/*.md` (so business and code stay aligned without double maintenance):
 
-| Hook Event | Script | Deterministic Guarantee |
-| :--- | :--- | :--- |
-| `SessionStart` | [session-check.mjs](scripts/hooks/session-check.mjs) | Injects active Home Repo index pointers and cross-workspace rules |
-| `PreInvocation` | [context-monitor.mjs](scripts/hooks/context-monitor.mjs) | Checks missing project `AGENTS.md`/`.agents/` once per session; emits debounced `WARNING` (`>= 320 KB` or `>= 45` steps) / `CRITICAL` (`>= 480 KB`) notices with **on-disk byte & token proof** |
-| `PreToolUse` | [write-guard.mjs](scripts/hooks/write-guard.mjs) | Enforces OWASP AISVS C5 secret blocking (`deny`) and prompts human approval (`ask`) before canonical directory writes outside `proposals/` |
-| `PostToolUse` | [failure-collector.mjs](scripts/hooks/failure-collector.mjs) | Redacts tokens from failed commands and logs normalized events to `scratch/session_failures.jsonl` for cross-session aggregation (`aggregate-failures.mjs`) |
-| `PostToolUse` + `Stop` | [test-witness.mjs](scripts/hooks/test-witness.mjs) | Tracks unverified file edits (`dirtyFiles`) and blocks premature `Stop` once (`continuationActive === false`) until an actual test/validation check runs |
+```bash
+# 1. Scan & map repo into isolated .ei/ (flags missing business definitions as "unknown")
+node scripts/ei/cli.mjs init --project /path/to/repo
+
+# 2. Hybrid RAG lookup: exact ID + BM25 + ontology synonyms + RRF + BFS graph expansion
+node scripts/ei/cli.mjs retrieve "invoice tax calculation" --project /path/to/repo --budget 4000
+
+# 3. Impact analysis (1-hop direct, 2-3 hop indirect, mandatory workflows, linked tests)
+node scripts/ei/cli.mjs impact "src/services/payroll.ts" --project /path/to/repo
+
+# 4. Shortest dependency path between a business concept and technical artifact
+node scripts/ei/cli.mjs path "ONT-INVOICE" "API-CREATE-INVOICE" --project /path/to/repo
+
+# 5. 6-dimension integrity & drift check (use --strict in CI to fail on warnings)
+node scripts/ei/cli.mjs validate --project /path/to/repo
+
+# 6. Incremental hash-based refresh after code or doc edits
+node scripts/ei/cli.mjs update --project /path/to/repo
+
+# 7. Render deterministic human-readable docs/ontology/*.md + Mermaid diagrams
+node scripts/ei/cli.mjs render-docs --project /path/to/repo
+```
+
+Key epistemic safeguards built into `STD-EI-001`:
+- **Separates `intended`, `actual`, and `verified`:** Code changes never silently overwrite intended business rules — discrepancies surface as explicit conflicts.
+- **Zero-Assumption Rule:** Undefined business terms stay marked `unknown` until a human confirms them.
+- **Cross-Project Isolation:** Every `.ei/` record carries `project_id`; foreign IDs fail `ei validate`.
 
 ---
 
-## 6. Empirical Verification & Mutation Testing
+## 7. "Exploit for Good" Playbook
 
-NarasAgentic treats governance and guardrails as testable engineering artifacts rather than aspirational prose. Running `node scripts/self-eval.mjs` executes governance validation, index synchronization checks, `10` deterministic unit/hook tests, cross-session failure aggregation, and **5-mutant fault-injection testing**:
+> **Mindset:** *Understand how a system breaks or bends — not to harm anything, but so you can turn those exact mechanics into unfair productivity and stronger defenses.*
+
+Here are **five high-leverage techniques** baked into NarasAgentic that borrow red-team/systems thinking for purely constructive engineering:
+
+1. **Exploit Attention & Token Limits (Precision Over Volume)**
+   LLMs degrade when flooded with irrelevant text (*context rot*). Instead of fighting it with longer prompts, exploit how attention works: load only `INDEX.md` first, put explicit `Do NOT load:` lists in `CONTEXT.md`, and run `ei retrieve --budget 4000`. Less noise reliably produces sharper code than a 100k-token context dump.
+2. **Exploit Your Own Guardrails via Mutation Testing (`MUT-01..10`)**
+   Green unit tests can lie — they only prove tests ran, not that they catch real defects. Intentionally sabotage your own code (`status: validated` inside `proposals/`, broken Markdown links, disabled `WORKFLOW_BYPASS` or `CROSS_PROJECT_LEAK` checks) and verify your suite **fails loudly**. If a mutant survives, your safety net had a blind spot.
+3. **Exploit Adversarial Framing (`claude-security` Hunter vs. Verifier)**
+   The same mindset that spots vulnerabilities can eliminate them before shipping. First hunt aggressively for injection, broken access control, path traversal, or secret exposure. Then switch hats to an **adversarial verifier** that checks real reachability, impact, and existing defenses — cutting false positives so you patch what actually matters.
+4. **Exploit Bypass Patterns to Harden Hooks (`write-guard.mjs`)**
+   Ask: *"If I were a sloppy or compromised script trying to bypass a naive write check, how would I do it?"* Think `../../` path traversal, URI-encoded `%20`, batch `Edits[]` arrays, inline `node -e "fs.writeFileSync(...)"`, or split tokens in shell commands. Knowing those exact tricks is how `CHG-2026-006` hardened `write-guard.mjs` and `test-witness.mjs` outside the LLM's discretion.
+5. **Exploit Determinism Over Probabilistic Memory**
+   Never spend reasoning tokens on tasks a 20-line script performs with 100% accuracy. Offload link checking, YAML parsing, secret regex scanning, index generation, hash-based drift detection, and `Stop` verification gates to pure Node.js scripts — save the AI for design trade-offs, debugging, and creativity.
+
+*Golden rule: use sharp tools to protect systems you own, verify claims honestly, and leave every repo cleaner and safer than you found it.*
+
+---
+
+## 8. Verification & Mutation Testing
+
+NarasAgentic treats its own governance and hooks as testable software. `node scripts/self-eval.mjs` verifies everything in one command:
 
 ```mermaid
 flowchart LR
-    Edit["Governance / Hook Change"] --> Val["validate-memory.mjs<br/>YAML · AISVS C5 · Relative Links"]
-    Val --> Idx["build-indexes.mjs --check<br/>INDEX Synchronization"]
-    Idx --> Unit["test-home-system.mjs<br/>10/10 Unit & Hook Tests"]
-    Unit --> Mut["Fault Injection (MUT-01..05)<br/>Inject Bug -> Verify Detection"]
-    Mut -->|5/5 Mutants Killed (100%)| Pass["Verification Receipt (exit 0)"]
+    Val["validate-memory.mjs<br/>YAML · AISVS C5 · Links · Scripts Scan"] --> Idx["build-indexes.mjs --check<br/>INDEX Sync"]
+    Idx --> Unit["test-home-system + test-ei-system<br/>18/18 Unit & Hook Tests"]
+    Unit --> Mut["Fault Injection (MUT-01..10)<br/>Inject Bug -> Must Fail"]
+    Mut -->|10/10 Killed (100%)| Pass["Exit Code 0"]
 ```
 
-### Verification Scorecard (`self-eval.mjs`)
-
-| Check Dimension | Target Metric | Latest Verified Result |
-| :--- | :--- | :--- |
-| **Governance & Relative Link Integrity** | `0` YAML/AISVS errors, `0` broken links | `PASS` (`validate-memory.mjs`) |
-| **Progressive Index Synchronization** | Canonical records match `INDEX.md` maps | `PASS` (`build-indexes.mjs --check`) |
-| **Unit & Runtime Hook Suite** | `10/10` deterministic scenarios pass | `10/10 passed` (`test-home-system.mjs`) |
-| **Mutation Testing (Fault Injection)** | `100%` of injected defects killed | `5/5 killed (100%)` |
-| **Global Adapter Footprint** | Strictly `<= 24,000` bytes | `6,229` bytes (`adapter/antigravity/AGENTS.md`) |
+| Verification Check | Latest Result (`v2.1`, Commit `e9e64cc`) |
+| :--- | :--- |
+| **Governance, Link & Secret Scan** (`validate-memory.mjs`) | **`PASS`** (`18` records, `35` docs, `0` leaks, `0` broken links) |
+| **Index Synchronization** (`build-indexes.mjs --check`) | **`PASS`** (`3` rules, `3` incidents, `3` lessons, `2` memory) |
+| **Unit, Hook & EI Test Suite** | **`18/18 passed`** (`test-home-system.mjs` + `test-ei-system.mjs`) |
+| **Mutation Testing (Intentional Defects)** | **`10/10 killed (100%)`** |
+| **Global Adapter Footprint** | **`6,264` bytes** (cap `24,000` bytes) |
 
 <details>
-<summary><strong>Inspect Fault-Injection Mutants (MUT-01 .. MUT-05)</strong></summary>
+<summary><strong>Inspect All 10 Fault-Injection Mutants (MUT-01 .. MUT-10)</strong></summary>
 
-1. **`MUT-01` (Governance Bypass):** Injects a proposal marked `status: validated` inside `11-change-management/proposals/` and asserts `validate-memory.mjs` rejects it (`exit !== 0`).
-2. **`MUT-02` (Broken Referential Link):** Injects a dangling relative Markdown link inside a governed record body and asserts `findBrokenRelativeLinks()` fails validation.
-3. **`MUT-03` (AISVS C5 Secret Leak):** Simulates writing a synthetic token pattern into `proposals/` and asserts `write-guard.mjs` returns `decision: "deny"`.
-4. **`MUT-04` (Premature Completion):** Simulates editing a source file without a subsequent verification command and asserts `test-witness.mjs` (`Stop`) blocks conclusion (`decision: "continue"`).
-5. **`MUT-05` (Sabotaged Recurrence Detector):** Mutates `promoteCandidate` in `aggregate-failures.mjs` to `false` and asserts `test-home-system.mjs` catches the broken logic (`exit !== 0`).
+1. **`MUT-01`:** Proposal marked `status: validated` inside `11-change-management/proposals/` → caught by `validate-memory.mjs`.
+2. **`MUT-02`:** Dangling relative Markdown link inside a governed record → caught by `findBrokenRelativeLinks()`.
+3. **`MUT-03`:** Synthetic secret token written into `proposals/` → blocked (`decision: "deny"`) by `write-guard.mjs`.
+4. **`MUT-04`:** Source file edited without a subsequent verification check → `Stop` gate returns `decision: "continue"` via `test-witness.mjs`.
+5. **`MUT-05`:** Sabotaged recurrence threshold (`promoteCandidate: false`) in `aggregate-failures.mjs` → caught by `test-home-system.mjs`.
+6. **`MUT-06`:** EI `DUPLICATE_SOURCE_OF_TRUTH` check disabled → killed by `EI-5`.
+7. **`MUT-07`:** EI `WORKFLOW_BYPASS` check disabled → killed by `EI-5`.
+8. **`MUT-08`:** EI `CROSS_PROJECT_LEAK` check disabled → killed by `EI-5`.
+9. **`MUT-09`:** EI `STALE_SOURCE_DRIFT` check disabled → killed by `EI-5`.
+10. **`MUT-10`:** EI optional-step bypass exemption sabotaged → killed by `EI-8`.
 
 </details>
 
 ---
 
-## 7. Reproducible Quickstart (2 Minutes)
+## 9. Deterministic Runtime Hooks (`scripts/hooks/`)
 
-**Prerequisites:** `Git` and `Node.js >= 18` (zero Python or third-party `npm` packages required; verified on Node `v24`, with ready-to-enable CI matrix in [.github/ci-workflow.example.yml](.github/ci-workflow.example.yml)).
+All hooks are zero-LLM Node.js scripts wired in [adapter/antigravity/hooks.json](adapter/antigravity/hooks.json):
 
-### Step 1 — Clone & Preview Installation
-
-```bash
-git clone https://github.com/malahayatijayajaya/narasagentic.git
-cd narasagentic
-node scripts/setup.mjs --dry-run
-```
-
-### Step 2 — Install Global Antigravity Adapter
-
-```bash
-node scripts/setup.mjs
-```
-
-`setup.mjs` safely backs up any modified existing files in `~/.gemini/config/` (`.bak`), renders OS-portable paths across `AGENTS.md`, `4` persona briefs, `rules/`, `skills.json`, and `hooks.json`, and grants headless read access for CLI runs.
-
-### Step 3 — Scaffold a Slim Context Router in Any Existing Project
-
-```bash
-node scripts/scaffold-project-context.mjs --project /path/to/your-repo --apply
-```
-
-### Step 4 — Reproduce Verification & Mutation Self-Evaluation
-
-```bash
-node scripts/validate-memory.mjs
-node scripts/build-indexes.mjs --check
-node scripts/self-eval.mjs
-```
-
----
-
-## 8. Repository Taxonomy
-
-| Directory | Responsibility | Write Governance |
+| Hook Event | Script | Guarantee |
 | :--- | :--- | :--- |
-| [00-governance/](00-governance/architecture-principles.md) | Core architectural invariants, 13-step memory lifecycle, repo boundaries | Human approval required |
-| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Track `0/1/2` triage, 8-step HITL protocol, AISVS C5/C9/C10 | Human approval required |
-| [02-engineering-standards/](02-engineering-standards/INDEX.md) | Documentation (`STD-DOC-001`), Hybrid Kanban, Git/PR, Ponytail, BE/FE/QA | Human approval required |
-| [03-knowledge-base/](03-knowledge-base/INDEX.md) | Cross-project architectural patterns (`PAT-*`) and curated ADRs | Human approval required |
-| [04-memory/](04-memory/INDEX.md) | Declarative (`MEM-*`), procedural (`06-skills/`), episodic (`EP-*`) memory | Human approval required |
-| [05-error-intelligence/](05-error-intelligence/INDEX.md) | Sanitized incidents (`INC-*`), 5-Whys RCAs, prevention rules (`PREV-*`) | Human approval required |
-| [06-skills/](04-memory/procedural/README.md) | `20` modular engineering, governance, visual, security, and document skills | Human approval required |
-| [07-templates/](07-templates/incident-template.md) | Templates for incidents, lessons, RFCs, routers, `CONTEXT.md`, Spec-Deltas | Human approval required |
-| [08-project-registry/](08-project-registry/INDEX.md) | Sanitized template registry (`PRJ-001`) for workspace routing | Template / Local only |
-| [09-context-engine/](09-context-engine/retrieval-policy.md) | 7-step retrieval workflow, `<= 8,000` token budgets, evaluation rubric | Human approval required |
-| [10-evaluation/](10-evaluation/baseline-validation-report.md) | Baseline Scenario `A`–`J` validation receipts & quality audits | Evidence reports |
-| [11-change-management/](11-change-management/changelog.md) | Staging `proposals/`, immutable `changelog.md`, and `archive/` | Agents draft in `proposals/` |
-| [adapter/antigravity/](adapter/antigravity/AGENTS.md) | Portable Antigravity adapter bundle installed by `scripts/setup.mjs` | Human approval required |
-| [scripts/](scripts/self-eval.mjs) | Validator, index builder, scaffolder, failure aggregator, self-eval, hooks | Human approval required |
-
-<details>
-<summary><strong>Browse All 20 Bundled Skills in 06-skills/</strong></summary>
-
-- **Governance & Process:** `memory-steward`, `engineering-standards`, `incident-rca`, `ponytail`
-- **Personas:** `pm`, `be`, `fe`, `qa`
-- **Backend, Security & QA:** `backend-engineering`, `qa-methodology`, `claude-security`
-- **Frontend & UI Craft:** `design-engineering`, `taste-skill`, `taste-skill-classics`, `imagegen-skills`
-- **Knowledge, Docs & Communication:** `graphify`, `visual-explainer`, `docx`, `humanizer`, `i-have-adhd`
-
-</details>
+| `SessionStart` | [session-check.mjs](scripts/hooks/session-check.mjs) | Announces active Home Repo & progressive disclosure entrypoint |
+| `PreInvocation` | [context-monitor.mjs](scripts/hooks/context-monitor.mjs) | Checks missing `AGENTS.md` / `.agents/` / `.ei/config.json` (monorepo-aware); emits debounced context warnings with exact byte/token/step proof |
+| `PreToolUse` | [write-guard.mjs](scripts/hooks/write-guard.mjs) | Blocks secrets (`deny`) including `Edits[]` & expanded token patterns; gates canonical writes (`ask`) across path traversal & inline shell mutations |
+| `PostToolUse` | [post-tool-dispatch.mjs](scripts/hooks/post-tool-dispatch.mjs) | Single-process dispatcher running [failure-collector.mjs](scripts/hooks/failure-collector.mjs) (redacted failure log) and [test-witness.mjs](scripts/hooks/test-witness.mjs) (dirty-file tracker) |
+| `Stop` | [test-witness.mjs](scripts/hooks/test-witness.mjs) | Blocks premature completion once when modified non-artifact files lack a real anchored verification command |
 
 ---
 
-## 9. Governance, Privacy & Citation
+## 10. Governance, Privacy & Citation
 
-- **Contributions:** Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a proposal or Pull Request. All contributions must keep private machine paths and tokens out of version control and pass `node scripts/self-eval.mjs`.
+- **Contributing:** Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a proposal or PR. Keep personal directories and secrets out of Git and verify `node scripts/self-eval.mjs` exits `0`.
+- **Syncing Across Laptops:** Run `git pull`, re-run `node scripts/setup.mjs` if `adapter/` changed, and run `node scripts/self-eval.mjs`. Keep your private local project registry out of this public repo (or fork it as a **private** repo for personal workspace sync).
 - **License:** Distributed under the [MIT License](LICENSE).
 
 ### How to Cite
 
-GitHub natively parses [CITATION.cff](CITATION.cff) in the **"Cite this repository"** sidebar widget. If referencing NarasAgentic in technical reports, courses, or research benchmarks:
+GitHub parses [CITATION.cff](CITATION.cff) natively in the **"Cite this repository"** widget:
 
 ```bibtex
 @software{malahayatijayajaya_narasagentic_2026,
@@ -289,7 +377,7 @@ GitHub natively parses [CITATION.cff](CITATION.cff) in the **"Cite this reposito
   title        = {NarasAgentic: Persistent Engineering Intelligence System for AI Coding Agents},
   year         = {2026},
   month        = dec,
-  version      = {2.0.0},
+  version      = {2.1.0},
   url          = {https://github.com/malahayatijayajaya/narasagentic},
   license      = {MIT}
 }
