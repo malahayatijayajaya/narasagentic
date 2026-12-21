@@ -16,7 +16,7 @@ Pusat kecerdasan engineering lintas proyek untuk AI coding agent — **filesyste
 | Melihat standar koding, docs, backend, frontend, QA | [02-engineering-standards/INDEX.md](02-engineering-standards/INDEX.md) |
 | Mencari daftar semua proyek yang terdaftar | [08-project-registry/INDEX.md](08-project-registry/INDEX.md) *(dari [projects.yaml](08-project-registry/projects.yaml))* |
 | Melihat error yang pernah terjadi & aturan pencegahannya | [05-error-intelligence/INDEX.md](05-error-intelligence/INDEX.md) |
-| Melihat daftar 22 skill reusable agen | [04-memory/procedural/README.md](04-memory/procedural/README.md) |
+| Melihat daftar 21 skill reusable agen | [04-memory/procedural/README.md](04-memory/procedural/README.md) |
 | Mengerti cara memakai mesin `.ei/` (ontologi & graph) | [06-skills/engineering-intelligence/SKILL.md](06-skills/engineering-intelligence/SKILL.md) |
 
 ## Glosarium Praktis (Analogi Sehari-Hari)
@@ -38,7 +38,7 @@ Pusat kecerdasan engineering lintas proyek untuk AI coding agent — **filesyste
 | [03-knowledge-base/](03-knowledge-base/INDEX.md) | Pola arsitektur reusable lintas proyek (`PAT-*`) | Human-maintained (wajib approval) |
 | [04-memory/](04-memory/INDEX.md) | Katalog memori deklaratif, prosedural, episodik | `INDEX.md` **auto-generated** |
 | [05-error-intelligence/](05-error-intelligence/INDEX.md) | Incident, RCA, lesson, dan prevention rule | `INDEX.md` **auto-generated** |
-| [06-skills/](06-skills/memory-steward/SKILL.md) | 22 skill reusable (internal & kurasi eksternal) | Human-maintained (wajib approval) |
+| [06-skills/](06-skills/memory-steward/SKILL.md) | 21 skill reusable (internal & kurasi eksternal) | Human-maintained (wajib approval) |
 | [07-templates/](07-templates/project-docs/agents-router-template.md) | **Single SoT** template dokumen proyek & skema JSON `.ei/` | Human-maintained (wajib approval) |
 | [08-project-registry/](08-project-registry/INDEX.md) | Daftar proyek lokal (`projects.yaml` = Single SoT) | `INDEX.md` **auto-generated** |
 | [09-context-engine/](09-context-engine/retrieval-policy.md) | Aturan pengambilan konteks hemat token (`<= 8k`) | Human-maintained (wajib approval) |

@@ -16,7 +16,6 @@ import {
 } from './common.mjs';
 import {
   extractFromFile,
-  importOptionalGraphify,
   ontologyAndWorkflowsToGraph,
   resolvePathEdges,
 } from './extractors.mjs';
@@ -113,10 +112,6 @@ export function initProjectEi(projectDir, { projectId = null, projectName = null
     extractedNodes.push(...res.nodes);
     extractedEdges.push(...res.edges);
   }
-
-  const gfy = importOptionalGraphify(root, pid);
-  extractedNodes.push(...gfy.nodes);
-  extractedEdges.push(...gfy.edges);
 
   // Step 3: Seed ontology draft only if empty (preserve confirmed ontology!)
   const existingOnts = loadOntologyFiles(root, cfg);

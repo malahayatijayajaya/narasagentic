@@ -43,7 +43,7 @@ Every knowledge item must carry: `id`, `project_id`, `type`, `source_refs[]` (`p
 
 ## 3. Workflow Integration & Runtime Constraint
 
-- **Pure Node.js `v24+` stdlib:** Zero external npm/Python dependencies (`INC-2026-002` / `PREV-002`). Optional read-only import of `graphify-out/graph.json` is supported when present.
+- **Pure Node.js `v24+` stdlib:** Zero external npm/Python dependencies (`INC-2026-002` / `PREV-002`). All ontology, workflow, knowledge graph, and retrieval data live natively inside `<repo>/.ei/`.
 - **Track Proportionality:**
   - **Track 0:** Quick lookup (`ei retrieve --budget 2000`) when touching shared files.
   - **Track 1–2:** Run `ei retrieve` + `ei impact` before design/Spec-Delta; attach compact EI Impact Summary to approval proposal; run `ei validate` after changes; run `ei update` + `ei render-docs` before closing.

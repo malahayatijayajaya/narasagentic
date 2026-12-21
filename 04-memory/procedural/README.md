@@ -1,6 +1,6 @@
 # Procedural Memory Map (`04-memory/procedural`)
 
-Reusable procedural memory is stored as executable Agent Skills under [06-skills/](../../06-skills/) (22 directories) and exposed globally via `~/.gemini/config/skills.json`.
+Reusable procedural memory is stored as executable Agent Skills under [06-skills/](../../06-skills/) (21 directories) and exposed globally via `~/.gemini/config/skills.json`.
 
 | Skill ID | Category | Origin | Purpose | Location |
 | :--- | :--- | :---: | :--- | :--- |
@@ -17,7 +17,6 @@ Reusable procedural memory is stored as executable Agent Skills under [06-skills
 | `qa-methodology` | QA | Curated | Test strategy, 1-hop blast-radius, CI gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
 | `claude-security` | Security | Curated | Hunter vs Adversarial Verifier 3-gate vulnerability review | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
 | `visual-explainer` | Diagrams & Visuals | Curated | Self-contained HTML/SVG diagrams & architecture explainers (Node.js) | [06-skills/visual-explainer/SKILL.md](../../06-skills/visual-explainer/SKILL.md) |
-| `graphify` | Legacy Graph Tool | Curated | Optional external Python graph builder (read-only import via `scripts/ei/`) | [06-skills/graphify/SKILL.md](../../06-skills/graphify/SKILL.md) |
 | `docx` | Documents | Curated | `.docx` creation & OOXML editing (prefer Node/ZIP XML on Windows) | [06-skills/docx/SKILL.md](../../06-skills/docx/SKILL.md) |
 | `excel` | Spreadsheets | Internal | Human-first `.xlsx` recaps, storytelling charts, Indonesian locale & COM/MCP | [06-skills/excel/SKILL.md](../../06-skills/excel/SKILL.md) |
 | `humanizer` | Writing | Curated | Remove AI writing tells while preserving meaning | [06-skills/humanizer/SKILL.md](../../06-skills/humanizer/SKILL.md) |

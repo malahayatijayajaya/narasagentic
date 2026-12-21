@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { readJson, sha256Text, slugify, todayIso } from './common.mjs';
+import { sha256Text, slugify, todayIso } from './common.mjs';
 
 const CODE_EXTS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.cs', '.py', '.go']);
 const SQL_EXTS = new Set(['.sql']);
@@ -358,10 +358,13 @@ function extractCode(rel, content, hash, projectId, ext = '') {
     if (!isLikelySql) continue;
     edges.push(makeEdge({ from: fileNodeId, to: `TBL-${slugify(tbl).toUpperCase()}`, type: 'READS_FROM', projectId, evidence: `${rel}`, confidence: 0.7 }));
   }
-  const sqlWriteRe = /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:[a-zA-Z0-9_"]+\.)?"?([a-zA-Z_][a-zA-Z0-9_]{2,})"?/gi;
+  const sqlWriteRe = /\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:[a-zA-Z0-9_"]+\.)?"?([a-zA-Z_][a-zA-Z0-9_]{2,})"?/gi;
   let sw;
   while ((sw = sqlWriteRe.exec(codeOnly)) !== null) {
-    const tbl = sw[1].toLowerCase();
+    const kw = sw[1].toUpperCase();
+    const tbl = sw[2].toLowerCase();
+    if (['sqlite_sequence', 'sqlite_master', 'sqlite_temp_master'].includes(tbl)) continue;
+    if (kw === 'UPDATE' && !/\bSET\b/i.test(codeOnly.slice(sw.index, sw.index + 80))) continue;
     edges.push(makeEdge({ from: fileNodeId, to: `TBL-${slugify(tbl).toUpperCase()}`, type: 'WRITES_TO', projectId, evidence: `${rel}`, confidence: 0.75 }));
   }
   const supaRe = /\.from\(\s*['"`]([a-zA-Z_][a-zA-Z0-9_]*)['"`]\s*\)/g;
@@ -487,39 +490,6 @@ export function resolvePathEdges(nodes, edges) {
       return { ...e, to: resolved };
     })
     .filter(Boolean);
-}
-
-export function importOptionalGraphify(projectDir, projectId) {
-  const gPath = path.join(projectDir, 'graphify-out', 'graph.json');
-  const g = readJson(gPath, null);
-  if (!g || !Array.isArray(g.nodes)) return { nodes: [], edges: [] };
-  const nodes = g.nodes.slice(0, 5000).map((n) => ({
-    id: `GFY-${slugify(n.id || n.label).toUpperCase()}`,
-    project_id: projectId,
-    type: 'service',
-    name: String(n.label || n.id),
-    summary: `Imported from graphify-out/graph.json (${n.community || 'unclustered'})`,
-    path: n.source_file || null,
-    symbol: String(n.label || n.id),
-    domain: slugify(n.community || 'general'),
-    knowledge_status: 'inferred',
-    verification_status: 'unverified',
-    provenance: 'graphify-import-adapter',
-    source_refs: n.source_file ? [{ path: String(n.source_file).replace(/\\/g, '/'), sha256: '' }] : [],
-    version: '1.0.0',
-    updated_at: todayIso(),
-  }));
-  const edges = (Array.isArray(g.links || g.edges) ? (g.links || g.edges) : []).slice(0, 10000).map((l) => ({
-    from: `GFY-${slugify(l.source).toUpperCase()}`,
-    to: `GFY-${slugify(l.target).toUpperCase()}`,
-    type: 'REFERENCES',
-    project_id: projectId,
-    knowledge_status: 'inferred',
-    evidence: 'graphify-out/graph.json',
-    confidence: Number(l.confidence || 0.6),
-    updated_at: todayIso(),
-  }));
-  return { nodes, edges };
 }
 
 export function ontologyAndWorkflowsToGraph(projectId, ontologyDocs, workflowDocs) {
