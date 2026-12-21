@@ -37,7 +37,7 @@
 2. **Mandatory Approval Protocol (8 Steps):** Before editing project or canonical files, read task + relevant docs/indexes, inspect current code, propose exact files/approach (`ponytail` rung + plain-language summary) + risks, and **WAIT for explicit user approval**. Always pause before changing PRD/TRD/DB schemas/contracts, running destructive actions, installing packages, or marking `Done`.
 3. **Zero-Assumption Protocol:** Never invent unstated business rules, formulas, or constraints; stop and ask (1) missing detail, (2) why it matters, (3) 2–3 options.
 4. **Persona Jurisdictions (`agents/<persona>.md` & `06-skills/<persona>/SKILL.md`):**
-   - `/pm`: Discovery, PRD/TRD, Hybrid Kanban, diagrams (`graphify`), approvals, QA sign-off. **FORBIDDEN** from editing app source code.
+   - `/pm`: Discovery, PRD/TRD, Hybrid Kanban, diagrams (`engineering-intelligence` / `ei render-docs`), approvals, QA sign-off. **FORBIDDEN** from editing app source code.
    - `/fe`: UI/UX (`taste-skill`, `design-engineering`), motion, a11y, frontend tests. **FORBIDDEN** from defining DB schemas or server logic.
    - `/be`: System/DB/API design, persistence, ACID transactions, backend tests. **FORBIDDEN** from editing UI markup/CSS.
    - `/qa`: Test strategy, 1-hop blast-radius suites, UI/motion stress checks, `claude-security`, CI gates. **FORBIDDEN** from editing production code or skipping/deleting failing tests.

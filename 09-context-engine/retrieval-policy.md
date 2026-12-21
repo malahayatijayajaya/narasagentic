@@ -38,3 +38,4 @@ Agents MUST NOT dump the entire Home Repository into the context window. Follow 
 - **Keyword/Metadata Match != Blind Applicability:** Always check `applicability` / `tech_stack` before importing patterns across repositories.
 - **Search Before Creating:** Always search `05-error-intelligence/` (`rg` or index lookup) before opening any new incident or prevention proposal.
 - **Separate Factory from Product:** Keep stable reference material (`_shared/`, `02-engineering-standards/`) isolated from per-run working outputs (`output/`, `scratch/`) and enforce **Referential Integrity** via relative Markdown links.
+- **Hybrid Project Retrieval (`STD-EI-001`):** For any repository initialized with `.ei/`, run `node <HOME_REPO>/scripts/ei/cli.mjs retrieve "<query>" --project "<repo>" --budget 4000` to fetch exact identifiers, ontology synonyms, BM25 matches, and bounded graph dependencies (`<= 8,000` tokens) rather than grepping raw Markdown files blindly.

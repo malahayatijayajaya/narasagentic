@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EI Knowledge Graph Node and Edge Vocabulary",
+  "node_types": [
+    "business_entity",
+    "derived_metric",
+    "business_rule",
+    "workflow",
+    "workflow_step",
+    "db_table",
+    "db_column",
+    "api_endpoint",
+    "service",
+    "ui_component",
+    "feature",
+    "permission",
+    "test",
+    "adr",
+    "migration",
+    "external_integration"
+  ],
+  "edge_types": [
+    "IMPLEMENTS",
+    "REFERENCES",
+    "DEPENDS_ON",
+    "DERIVED_FROM",
+    "CALCULATED_FROM",
+    "READS_FROM",
+    "WRITES_TO",
+    "PERSISTS_TO",
+    "CONSUMES",
+    "PRODUCES",
+    "PRECEDES",
+    "FOLLOWED_BY",
+    "REQUIRES",
+    "AFFECTS",
+    "VALIDATES",
+    "CONTRADICTS"
+  ],
+  "knowledge_statuses": ["confirmed", "inferred", "proposed", "unknown", "deprecated"],
+  "verification_statuses": ["verified", "unverified", "stale", "conflicted"]
+}

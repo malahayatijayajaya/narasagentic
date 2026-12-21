@@ -31,14 +31,14 @@
       }
     ]
   },
-  "home-repo-failure-collector": {
+  "home-repo-post-tool-dispatch": {
     "PostToolUse": [
       {
-        "matcher": "run_command",
+        "matcher": "write_file|edit_file|run_command",
         "hooks": [
           {
             "type": "command",
-            "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/failure-collector.mjs",
+            "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/post-tool-dispatch.mjs",
             "timeout": 5
           }
         ]
@@ -46,18 +46,6 @@
     ]
   },
   "home-repo-test-witness": {
-    "PostToolUse": [
-      {
-        "matcher": "write_file|edit_file|run_command",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node {{HOME_REPO_POSIX}}/scripts/hooks/test-witness.mjs",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "type": "command",

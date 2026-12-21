@@ -13,5 +13,7 @@ Reusable procedural memory is stored as executable Agent Skills under [06-skills
 | `qa-methodology` | QA | Test strategy, 1-hop blast-radius, CI gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
 | `claude-security` | Security | Hunter vs Adversarial Verifier 3-gate vulnerability review | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
 | `visual-explainer` | Diagrams & Visuals | Self-contained HTML/SVG diagrams & architecture explainers (Node.js) | [06-skills/visual-explainer/SKILL.md](../../06-skills/visual-explainer/SKILL.md) |
+| `engineering-intelligence` | Semantics & RAG | Project-isolated ontology, knowledge graph, hybrid BM25+RRF+graph RAG & integrity validation (`STD-EI-001`) | [06-skills/engineering-intelligence/SKILL.md](../../06-skills/engineering-intelligence/SKILL.md) |
+| `excel` | Spreadsheets | Executive Excel reporting, storytelling charts, locale-safe number formats & Windows COM/MCP gotchas | [06-skills/excel/SKILL.md](../../06-skills/excel/SKILL.md) |
 | `docx` | Documents | `.docx` creation & OOXML editing via Node `docx` / ZIP XML (skip Python helpers on Windows) | [06-skills/docx/SKILL.md](../../06-skills/docx/SKILL.md) |
 | `pm` / `fe` / `be` / `qa` | Personas | Role-bounded execution playbooks | [06-skills/pm/SKILL.md](../../06-skills/pm/SKILL.md) |

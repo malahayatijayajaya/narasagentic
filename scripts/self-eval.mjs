@@ -24,6 +24,7 @@ function runMutationChecks() {
     const mutRepo = path.join(tmpDir, 'repo');
     fs.mkdirSync(path.join(mutRepo, '11-change-management', 'proposals'), { recursive: true });
     fs.mkdirSync(path.join(mutRepo, '04-memory'), { recursive: true });
+    fs.copyFileSync(path.join(HOME, 'scripts', 'frontmatter.mjs'), path.join(tmpDir, 'frontmatter.mjs'));
 
     // Mutant 1: Governance bypass (proposal marked validated inside proposals/)
     fs.writeFileSync(
@@ -113,6 +114,28 @@ function runMutationChecks() {
       name: 'Sabotaged recurrence threshold logic caught by unit tests',
       killed: res5.status !== 0,
     });
+    // EI Mutants (MUT-06..10): Verify EI test suite kills sabotage in validator
+    const origValSrc = fs.readFileSync(path.join(HOME, 'scripts', 'ei', 'validate.mjs'), 'utf8');
+    const origEiDir = path.join(HOME, 'scripts', 'ei');
+    const eiMutCases = [
+      { id: 'MUT-06', name: 'EI duplicate SoT detection sabotaged', target: "'DUPLICATE_SOURCE_OF_TRUTH'", sub: "'NOOP_SOT'", pat: 'EI-5' },
+      { id: 'MUT-07', name: 'EI workflow bypass detection sabotaged', target: "'WORKFLOW_BYPASS'", sub: "'NOOP_BYPASS'", pat: 'EI-5' },
+      { id: 'MUT-08', name: 'EI cross-project isolation sabotaged', target: "'CROSS_PROJECT_LEAK'", sub: "'NOOP_LEAK'", pat: 'EI-5' },
+      { id: 'MUT-09', name: 'EI stale source drift detection sabotaged', target: "'STALE_SOURCE_DRIFT'", sub: "'NOOP_DRIFT'", pat: 'EI-5' },
+      { id: 'MUT-10', name: 'EI optional-step bypass exemption sabotaged', target: 'const mandatoryImplementers = new Set();\n      for (const ms of mandatorySteps)', sub: 'const mandatoryImplementers = new Set();\n      for (const ms of d.steps || [])', pat: 'EI-8' },
+    ];
+    for (const mc of eiMutCases) {
+      const mDir = path.join(tmpDir, mc.id.toLowerCase());
+      fs.mkdirSync(path.join(mDir, 'ei'), { recursive: true });
+      for (const f of fs.readdirSync(origEiDir)) {
+        let content = fs.readFileSync(path.join(origEiDir, f), 'utf8');
+        if (f === 'validate.mjs') content = origValSrc.replace(mc.target, mc.sub);
+        fs.writeFileSync(path.join(mDir, 'ei', f), content, 'utf8');
+      }
+      fs.copyFileSync(path.join(HOME, 'scripts', 'test-ei-system.mjs'), path.join(mDir, 'test-ei-system.mjs'));
+      const mr = spawnSync('node', ['--test', `--test-name-pattern=${mc.pat}`, path.join(mDir, 'test-ei-system.mjs')], { encoding: 'utf8' });
+      mutants.push({ id: mc.id, name: mc.name, killed: mr.status !== 0 });
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -122,7 +145,7 @@ function runMutationChecks() {
 function main() {
   const valRes = runNode(path.join(HOME, 'scripts', 'validate-memory.mjs'));
   const idxRes = runNode(path.join(HOME, 'scripts', 'build-indexes.mjs'), ['--check']);
-  const testRes = spawnSync('node', ['--test', path.join(HOME, 'scripts', 'test-home-system.mjs')], { encoding: 'utf8' });
+  const testRes = spawnSync('node', ['--test', path.join(HOME, 'scripts', 'test-home-system.mjs'), path.join(HOME, 'scripts', 'test-ei-system.mjs')], { encoding: 'utf8' });
   const aggRes = runNode(path.join(HOME, 'scripts', 'aggregate-failures.mjs'), ['--json']);
 
   const testPassMatch = testRes.stdout.match(/pass (\d+)/);

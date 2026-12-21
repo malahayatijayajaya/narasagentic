@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EI Business Ontology Domain File",
+  "type": "object",
+  "required": ["schema_version", "project_id", "domain", "concepts", "rules"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "project_id": { "type": "string", "minLength": 2 },
+    "domain": { "type": "string", "minLength": 1 },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "type", "definition", "bounded_context", "knowledge_status", "verification_status", "version", "updated_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "enum": ["entity", "value_object", "aggregate", "derived_metric", "event", "role", "policy"] },
+          "definition": { "type": "string" },
+          "synonyms": { "type": "array", "items": { "type": "string" } },
+          "bounded_context": { "type": "string" },
+          "data_owner": { "type": ["string", "null"] },
+          "source_of_truth": { "type": ["string", "null"] },
+          "derived_from": { "type": "array", "items": { "type": "string" } },
+          "calculation_rule": { "type": ["string", "null"] },
+          "attributes": { "type": "array" },
+          "lifecycle_states": { "type": "array", "items": { "type": "string" } },
+          "workflow_participation": { "type": "array", "items": { "type": "string" } },
+          "behavior": {
+            "type": "object",
+            "properties": {
+              "intended": { "type": ["string", "null"] },
+              "actual": { "type": ["string", "null"] },
+              "verified": { "type": ["string", "null"] }
+            }
+          },
+          "knowledge_status": { "enum": ["confirmed", "inferred", "proposed", "unknown", "deprecated"] },
+          "verification_status": { "enum": ["verified", "unverified", "stale", "conflicted"] },
+          "provenance": { "type": "string" },
+          "source_refs": { "type": "array" },
+          "version": { "type": "string" },
+          "supersedes": { "type": ["string", "null"] },
+          "updated_at": { "type": "string" }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "knowledge_status", "version"],
+        "properties": {
+          "id": { "type": "string" },
+          "statement": { "type": "string" },
+          "preconditions": { "type": "array", "items": { "type": "string" } },
+          "postconditions": { "type": "array", "items": { "type": "string" } },
+          "invariants": { "type": "array", "items": { "type": "string" } },
+          "enforced_by": { "type": "array", "items": { "type": "string" } },
+          "verified_by": { "type": "array", "items": { "type": "string" } },
+          "knowledge_status": { "enum": ["confirmed", "inferred", "proposed", "unknown", "deprecated"] },
+          "verification_status": { "enum": ["verified", "unverified", "stale", "conflicted"] },
+          "source_refs": { "type": "array" },
+          "version": { "type": "string" },
+          "updated_at": { "type": "string" }
+        }
+      }
+    }
+  }
+}

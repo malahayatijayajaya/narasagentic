@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EI Integrity Baseline Snapshot",
+  "type": "object",
+  "required": ["schema_version", "project_id", "captured_at", "approved", "critical_workflows", "sources_of_truth", "api_contracts", "architecture_boundaries"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "project_id": { "type": "string" },
+    "captured_at": { "type": "string" },
+    "approved": { "type": "boolean" },
+    "critical_workflows": { "type": "array", "items": { "type": "string" } },
+    "sources_of_truth": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["concept_id", "target"],
+        "properties": {
+          "concept_id": { "type": "string" },
+          "target": { "type": "string" }
+        }
+      }
+    },
+    "api_contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "method_path"],
+        "properties": {
+          "id": { "type": "string" },
+          "method_path": { "type": "string" },
+          "required_fields": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "architecture_boundaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from_type", "forbidden_edge", "to_type", "reason"],
+        "properties": {
+          "id": { "type": "string" },
+          "from_type": { "type": "string" },
+          "forbidden_edge": { "type": "string" },
+          "to_type": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

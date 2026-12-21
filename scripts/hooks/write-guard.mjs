@@ -7,21 +7,72 @@ const HOME_NORM = HOME_REPO.replace(/\\/g, '/').toLowerCase();
 const PROPOSALS_NORM = `${HOME_NORM}/11-change-management/proposals/`;
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z0-9 ]+ PRIVATE KEY-----/,
-  /\bghp_[A-Za-z0-9]{20,}\b/,
-  /\bsk-[A-Za-z0-9]{20,}\b/,
-  /\btvly-[A-Za-z0-9]{16,}\b/,
+  /\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/,
+  /\bsk-[A-Za-z0-9_-]{20,}\b/,
+  /\btvly-[A-Za-z0-9_-]{16,}\b/,
   /\bAIza[A-Za-z0-9_-]{20,}\b/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bsbp_[A-Za-z0-9]{20,}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+  /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+  /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s'"`]+:[^@\s'"`]+@/i,
 ];
 
-function normalizePath(p) {
-  if (!p || typeof p !== 'string') return '';
-  let decoded = p;
+function decodeSafe(p) {
+  let decoded = String(p || '');
   try {
-    decoded = decodeURIComponent(p);
+    decoded = decodeURIComponent(decoded);
   } catch {
     // Keep raw string if malformed percent sequence
   }
-  return decoded.replace(/\\/g, '/').toLowerCase();
+  return decoded;
+}
+
+function normalizePath(p) {
+  if (!p || typeof p !== 'string') return '';
+  const decoded = decodeSafe(p).trim();
+  if (!decoded) return '';
+  const resolved = /^[a-zA-Z]:/.test(decoded) ? path.win32.resolve(decoded) : path.resolve(decoded);
+  return resolved.replace(/\\/g, '/').toLowerCase();
+}
+
+function isUnderHome(normPath) {
+  return normPath === HOME_NORM || normPath.startsWith(`${HOME_NORM}/`);
+}
+
+function isUnderProposals(normPath) {
+  return normPath.startsWith(PROPOSALS_NORM);
+}
+
+function collectWriteText(args) {
+  const parts = [String(args.Content || ''), String(args.Replacement || '')];
+  if (Array.isArray(args.Edits)) {
+    for (const edit of args.Edits) {
+      if (edit && typeof edit === 'object' && edit.Replacement !== undefined) {
+        parts.push(String(edit.Replacement));
+      }
+    }
+  }
+  return parts.join('\n');
+}
+
+function commandTargetsHome(cmdRaw, cwdRaw) {
+  const cmdLower = decodeSafe(cmdRaw).replace(/\\/g, '/').toLowerCase();
+  const repoName = path.basename(HOME_REPO).toLowerCase();
+  if (cmdLower.includes(repoName)) return true;
+  if (cwdRaw && isUnderHome(normalizePath(cwdRaw))) return true;
+  return false;
+}
+
+function isMutatingCommand(cmdRaw) {
+  const cmd = decodeSafe(cmdRaw).toLowerCase();
+  const shellMutate =
+    /(?:^|[\s;|&])(?:set-content|add-content|out-file|copy-item|move-item|remove-item|new-item|rename-item|del|erase|rm|ren|mv|cp|mkdir|md|rmdir|rd)\b|(?:\s|^)>>?\s*[^\s]|\bgit\s+(?:commit|reset|checkout|clean|push|rebase|merge|cherry-pick|revert)\b/.test(cmd);
+  const psDotnetMutate =
+    /\[(?:system\.)?io\.(?:file|directory)\]::(?:write|append|create|delete|copy|move)|\b(?:writealltext|writealllines|writeallbytes|appendalltext)\b/.test(cmd);
+  const inlineCodeMutate =
+    /\b(?:node|python3?|pwsh|powershell)(?:\.exe)?\b[\s\S]*?(?:writefilesync|appendfilesync|writefile|appendfile|unlink(?:sync)?|rmsync|rmdir(?:sync)?|mkdir(?:sync)?|rename(?:sync)?|copyfile(?:sync)?|writealltext|writealllines|writeallbytes|appendalltext|\[(?:system\.)?io\.file\]|\[(?:system\.)?io\.directory\]|open\([^)]*['"][wax])/.test(cmd);
+  return shellMutate || psDotnetMutate || inlineCodeMutate;
 }
 
 function main() {
@@ -47,9 +98,9 @@ function main() {
 
   if (name === 'write_file' || name === 'edit_file') {
     const target = normalizePath(args.Path);
-    const body = String(args.Content || '') + '\n' + String(args.Replacement || '');
+    const body = collectWriteText(args);
 
-    if (target.startsWith(HOME_NORM)) {
+    if (isUnderHome(target)) {
       for (const pat of SECRET_PATTERNS) {
         if (pat.test(body)) {
           process.stdout.write(JSON.stringify({
@@ -59,7 +110,7 @@ function main() {
           return;
         }
       }
-      if (!target.startsWith(PROPOSALS_NORM)) {
+      if (!isUnderProposals(target)) {
         process.stdout.write(JSON.stringify({
           decision: 'ask',
           reason: 'Canonical Home Repository files require explicit human approval. Draft proposals in 11-change-management/proposals/ instead.',
@@ -70,11 +121,8 @@ function main() {
   }
 
   if (name === 'run_command') {
-    const cmd = normalizePath(args.CommandLine);
-    const repoName = path.basename(HOME_REPO).toLowerCase();
-    const writesHome = cmd.includes(repoName) &&
-      /(>|set-content|add-content|out-file|copy-item|move-item|remove-item|del\s|rm\s|mkdir|rmdir|git\s+(commit|reset|checkout|clean))/.test(cmd);
-    if (writesHome) {
+    const cmdLine = String(args.CommandLine || '');
+    if (commandTargetsHome(cmdLine, input.cwd) && isMutatingCommand(cmdLine)) {
       process.stdout.write(JSON.stringify({
         decision: 'ask',
         reason: `Shell command targets ${HOME_REPO}; explicit confirmation required.`,

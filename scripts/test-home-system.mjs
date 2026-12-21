@@ -158,11 +158,12 @@ test('Gap-2 (Context Pressure Proof): PreInvocation context-monitor warns with b
 
 test('Gap-2 (Test-Witness Stop Gate): Blocks premature Stop after dirty edit, clears after verification, never loops', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-wit-'));
+  const projDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-proj-'));
   try {
     runNode('scripts/hooks/test-witness.mjs', {
       hookEventName: 'PostToolUse',
       artifactDirectoryPath: tmpDir,
-      toolCall: { id: 'w1', name: 'write_file', args: { Path: path.join(tmpDir, 'index.js'), Content: 'code' } },
+      toolCall: { id: 'w1', name: 'write_file', args: { Path: path.join(projDir, 'index.js'), Content: 'code' } },
     });
     const stopBlocked = runNode('scripts/hooks/test-witness.mjs', {
       hookEventName: 'Stop',
@@ -197,6 +198,7 @@ test('Gap-2 (Test-Witness Stop Gate): Blocks premature Stop after dirty edit, cl
     assert.deepEqual(JSON.parse(stopClear.stdout), {});
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(projDir, { recursive: true, force: true });
   }
 });
 
