@@ -52,10 +52,57 @@ function isSoftwareRepo(dir) {
   return false;
 }
 
+function isMonorepo(dir) {
+  if (!fs.existsSync(path.join(dir, '.git'))) return false;
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (hasProjectMarker(path.join(dir, entry.name))) return true;
+  }
+  return false;
+}
+
+function looksLikeNonTrivialRepo(dir) {
+  if (isMonorepo(dir)) return true;
+  if (['docs', 'prisma', 'migrations', 'db'].some((d) => fs.existsSync(path.join(dir, d)))) return true;
+  const codeExts = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.py', '.cs', '.go', '.java', '.sql']);
+  let count = 0;
+  const skip = new Set(['.git', 'node_modules', '.next', 'dist', 'build', 'coverage', '.cache']);
+  const walk = (d, depth) => {
+    if (depth > 3 || count >= 10) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (count >= 10) return;
+      if (e.isDirectory()) {
+        if (!skip.has(e.name)) walk(path.join(d, e.name), depth + 1);
+      } else if (e.isFile() && codeExts.has(path.extname(e.name).toLowerCase())) {
+        count++;
+      }
+    }
+  };
+  walk(dir, 0);
+  return count >= 10;
+}
+
 function isContainerRoot(dir) {
   if (fs.existsSync(path.join(dir, '.git')) || hasProjectMarker(dir)) return false;
   if (fs.existsSync(path.join(dir, '.ei', 'config.json'))) return false;
-  return false;
+  try {
+    const subdirs = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
+    return subdirs.some((s) => fs.existsSync(path.join(dir, s.name, '.git')));
+  } catch {
+    return false;
+  }
 }
 
 function main() {
@@ -107,7 +154,7 @@ function main() {
         );
       }
       const hasEi = fs.existsSync(path.join(cwd, '.ei', 'config.json'));
-      if (isSoftwareRepo(cwd) && !hasEi) {
+      if (isSoftwareRepo(cwd) && looksLikeNonTrivialRepo(cwd) && !hasEi) {
         notices.push(
           `[EI Knowledge Missing] Software repo '${cwd}' has no .ei/config.json. For Track 1-2 feature/audit work, run 'node C:/engineering-intelligence-home/scripts/ei/cli.mjs init --project "${cwd}"' to map ontology, graph & human docs/ontology/.`
         );

@@ -80,6 +80,36 @@ function detectDomainFromPath(rel) {
   return 'general';
 }
 
+function splitSqlDefinitions(body) {
+  const parts = [];
+  let cur = '';
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quote) {
+      cur += ch;
+      if (ch === quote && body[i - 1] !== '\\') quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === '(') depth++;
+    else if (ch === ')' && depth > 0) depth--;
+    if (ch === ',' && depth === 0) {
+      parts.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+
 function extractSql(rel, content, hash, projectId) {
   const nodes = [];
   const edges = [];
@@ -122,7 +152,7 @@ function extractSql(rel, content, hash, projectId) {
       edges.push(makeEdge({ from: migId, to: tableId, type: 'PRODUCES', projectId, evidence: rel, confidence: 0.9 }));
     }
 
-    for (const rawLine of body.split(/\r?\n/)) {
+    for (const rawLine of splitSqlDefinitions(body)) {
       const line = rawLine.trim().replace(/,$/, '');
       if (!line || line.startsWith('--') || /^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)\b/i.test(line)) {
         const fkMatch = line.match(/REFERENCES\s+(?:[a-zA-Z0-9_"]+\.)?"?([a-zA-Z_][a-zA-Z0-9_]*)"?/i);
@@ -250,7 +280,7 @@ function classifyCodeNode(rel) {
   return 'service';
 }
 
-function stripComments(source, ext) {
+export function stripComments(source, ext) {
   const src = String(source || '');
   const isPy = ext === '.py';
   let out = '';
@@ -374,6 +404,15 @@ function extractCode(rel, content, hash, projectId, ext = '') {
     const after = codeOnly.slice(sb.index, sb.index + 120);
     const edgeType = /\.(insert|update|upsert|delete)\s*\(/.test(after) ? 'WRITES_TO' : 'READS_FROM';
     edges.push(makeEdge({ from: fileNodeId, to: `TBL-${slugify(tbl).toUpperCase()}`, type: edgeType, projectId, evidence: `${rel}`, confidence: 0.8 }));
+  }
+  const prismaRe = /\bprisma\.([a-zA-Z_][a-zA-Z0-9_]*)\.(findMany|findFirst|findUnique|count|aggregate|groupBy|create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/g;
+  let pm;
+  while ((pm = prismaRe.exec(codeOnly)) !== null) {
+    const model = pm[1].toLowerCase();
+    if (model.startsWith('$')) continue;
+    const op = pm[2];
+    const edgeType = /^(create|update|upsert|delete)/.test(op) ? 'WRITES_TO' : 'READS_FROM';
+    edges.push(makeEdge({ from: fileNodeId, to: `TBL-${slugify(model).toUpperCase()}`, type: edgeType, projectId, evidence: `${rel}`, confidence: 0.8 }));
   }
 
   // Extract explicit business/ontology ID references in comments or code (intentionally scans raw content)
@@ -664,7 +703,7 @@ export function ontologyAndWorkflowsToGraph(projectId, ontologyDocs, workflowDoc
     }
     for (const tr of d.transitions || []) {
       edges.push(makeEdge({ from: tr.from, to: tr.to, type: 'PRECEDES', projectId, evidence: tr.guard ? `guard: ${tr.guard}` : wf.rel, knowledgeStatus: d.knowledge_status || 'confirmed', confidence: 1.0 }));
-      edges.push(makeEdge({ from: tr.to, to: tr.from, type: 'FOLLOWED_BY', projectId, evidence: tr.guard ? `guard: ${tr.guard}` : wf.rel, knowledgeStatus: d.knowledge_status || 'confirmed', confidence: 1.0 }));
+      edges.push(makeEdge({ from: tr.from, to: tr.to, type: 'FOLLOWED_BY', projectId, evidence: tr.guard ? `guard: ${tr.guard}` : wf.rel, knowledgeStatus: d.knowledge_status || 'confirmed', confidence: 1.0 }));
     }
   }
 

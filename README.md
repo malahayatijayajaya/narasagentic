@@ -1,69 +1,62 @@
-# NarasAgentic — Engineering Intelligence Home (`engineering-intelligence-home`)
+# NarasAgentic
 
-Pusat kecerdasan engineering lintas proyek untuk AI coding agent — **filesystem-first**, mudah dibaca manusia, dan tanpa database eksternal.
+Saya membangun repo ini supaya bisa bekerja dengan AI coding agent tanpa harus menjelaskan ulang aturan, struktur, dan definisi bisnis setiap kali membuka sesi baru.
 
-## Apa Itu NarasAgentic (dan Bukan Apa)
+Semua disimpan sebagai file biasa (Markdown, JSON, YAML) dan skrip Node.js standar. Mudah dibuka di editor, gampang dilacak di Git, dan langsung bisa dibaca manusia maupun agen.
 
-- **NarasAgentic ADALAH:** Kumpulan standar engineering, skill reusable, memori kesalahan masa lalu (*error intelligence*), registri proyek, dan mesin ontologi/validasi (`scripts/ei/`).
-- **NarasAgentic BUKAN:** Tempat menyimpan source code semua aplikasi, aturan bisnis spesifik perusahaan, atau database graph/vector raksasa. Setiap proyek tetap menyimpan kodenya, dokumentasi bisnisnya, dan `.ei/` miliknya sendiri.
+## Kenapa saya bikin ini
 
-## Mulai dari Sini (Peta Navigasi Cepat)
+Saat mengerjakan beberapa proyek sekaligus dengan bantuan AI, masalah yang paling sering muncul itu sederhana: agen suka mengarang ulang arti kolom database, mencampur kebiasaan dari proyek lama, atau langsung mengedit file penting tanpa bertanya.
 
-| Kamu ingin... | Buka file ini |
+Di sini saya pisahkan dua hal yang paling penting:
+
+1. **Repo ini (`engineering-intelligence-home`)** menyimpan standar kerja lintas proyek, skill reusable, catatan error yang pernah kejadian, daftar proyek lokal, dan skrip validasi di `scripts/`.
+2. **Setiap repo proyek** tetap menyimpan kodenya sendiri, dokumentasi bisnisnya, dan folder `.ei/` miliknya sendiri (kamus entitas dan alur kerja yang nyambung langsung ke skema database).
+
+Dengan cara itu, definisi bisnis seperti *"omzet bersih"* atau *"status invoice"* punya satu tempat yang jelas dan tidak mudah berubah diam-diam.
+
+## Isi repo ini
+
+| Folder | Isinya |
 | :--- | :--- |
-| Mengerti aturan batas Home Repo vs Project Repo | [00-governance/repository-boundaries.md](00-governance/repository-boundaries.md) |
-| Melihat cara kerja `Track 0 / 1 / 2` (adaptif) | [01-agent-instructions/core/global-protocol.md](01-agent-instructions/core/global-protocol.md) |
-| Melihat standar koding, docs, backend, frontend, QA | [02-engineering-standards/INDEX.md](02-engineering-standards/INDEX.md) |
-| Mencari daftar semua proyek yang terdaftar | [08-project-registry/INDEX.md](08-project-registry/INDEX.md) *(dari [projects.yaml](08-project-registry/projects.yaml))* |
-| Melihat error yang pernah terjadi & aturan pencegahannya | [05-error-intelligence/INDEX.md](05-error-intelligence/INDEX.md) |
-| Melihat daftar 21 skill reusable agen | [04-memory/procedural/README.md](04-memory/procedural/README.md) |
-| Mengerti cara memakai mesin `.ei/` (ontologi & graph) | [06-skills/engineering-intelligence/SKILL.md](06-skills/engineering-intelligence/SKILL.md) |
+| [00-governance/](00-governance/architecture-principles.md) | Batas kepemilikan antara Home Repo dan repo proyek, plus aturan perubahan memori |
+| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Protokol kerja agen, pembagian skala `Track 0 / 1 / 2`, dan batas peran (`/pm`, `/fe`, `/be`, `/qa`) |
+| [02-engineering-standards/](02-engineering-standards/INDEX.md) | Standar dokumentasi, backend, frontend, QA, dan standar `.ei/` |
+| [03-knowledge-base/](03-knowledge-base/INDEX.md) | Pola arsitektur yang sudah terbukti bisa dipakai ulang |
+| [04-memory/](04-memory/INDEX.md) | Catatan konteks lintas sesi (`INDEX.md` dibuat otomatis) |
+| [05-error-intelligence/](05-error-intelligence/INDEX.md) | Daftar insiden yang pernah terjadi, penyebabnya, dan aturan pencegahannya |
+| [06-skills/](06-skills/memory-steward/SKILL.md) | Kumpulan skill siap pakai untuk agen |
+| [07-templates/](07-templates/project-docs/agents-router-template.md) | Template dokumen proyek dan skema JSON untuk `.ei/` |
+| [08-project-registry/](08-project-registry/INDEX.md) | Daftar proyek lokal, sumber utamanya di [projects.yaml](08-project-registry/projects.yaml) |
+| [09-context-engine/](09-context-engine/retrieval-policy.md) | Aturan pengambilan konteks supaya hemat token |
+| [10-evaluation/](10-evaluation/baseline-validation-report.md) | Catatan evaluasi berkala |
+| [11-change-management/](11-change-management/changelog.md) | Ruang draf proposal agen (`proposals/`) sebelum disetujui manusia |
+| [scripts/](scripts/validate-memory.mjs) | Validator, pembuat index, hook pengaman, dan mesin `scripts/ei/` (Node.js `v24+`) |
 
-## Glosarium Praktis (Analogi Sehari-Hari)
+## Cara pakainya sehari-hari
 
-| Istilah Teknis | Analogi Sederhana | Contoh Nyata |
-| :--- | :--- | :--- |
-| **`Track 0 / 1 / 2`** | Ukuran proyek (kecil / sedang / kompleks) | Kalkulator sederhana cukup `README` + test (`Track 0`); sistem keuangan multi-modul pakai `docs/` + `.ei/` (`Track 2`). |
-| **Ontology (`.ei/ontology/`)** | **Kamus data & aturan bisnis resmi** | Seperti *data dictionary* di analytics: memastikan arti *"omzet bersih"* sama di semua kode dan laporan. |
-| **Knowledge Graph (`.ei/graph/`)** | **Peta relasi / *lineage*** | Menjawab *"kalau tabel ini berubah, API, fitur, dan test mana saja yang ikut terdampak?"* |
-| **`intended` / `actual` / `verified`** | **Rencana vs Realita vs Bukti Uji** | Rencana = aturan bisnis manusia; Realita = kode aktual; Bukti Uji = hasil test. Agen dilarang diam-diam mengubah *Rencana* agar cocok dengan bug di *Realita*. |
+Skala pengamanannya mengikuti ukuran pekerjaan:
 
-## Peta Direktori & Siapa yang Boleh Mengubahnya
+- **Proyek kecil atau skrip sederhana (`Track 0`):** Cukup `README.md`, kode, dan tes biasa. Tidak perlu folder `.ei/`.
+- **Proyek sedang atau kompleks (`Track 1` / `Track 2`):** Jalankan onboarding supaya proyek punya router `AGENTS.md` tipis dan peta `.ei/` yang terhubung ke skema database:
 
-| Direktori | Fungsi | Kepemilikan / Status |
-| :--- | :--- | :--- |
-| [00-governance/](00-governance/architecture-principles.md) | Prinsip arsitektur, siklus memori, batas repo | Human-maintained (wajib approval) |
-| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Protokol agen & batas persona (`/pm`, `/fe`, `/be`, `/qa`) | Human-maintained (wajib approval) |
-| [02-engineering-standards/](02-engineering-standards/INDEX.md) | Standar engineering lintas proyek (`STD-*`) | Human-maintained (wajib approval) |
-| [03-knowledge-base/](03-knowledge-base/INDEX.md) | Pola arsitektur reusable lintas proyek (`PAT-*`) | Human-maintained (wajib approval) |
-| [04-memory/](04-memory/INDEX.md) | Katalog memori deklaratif, prosedural, episodik | `INDEX.md` **auto-generated** |
-| [05-error-intelligence/](05-error-intelligence/INDEX.md) | Incident, RCA, lesson, dan prevention rule | `INDEX.md` **auto-generated** |
-| [06-skills/](06-skills/memory-steward/SKILL.md) | 21 skill reusable (internal & kurasi eksternal) | Human-maintained (wajib approval) |
-| [07-templates/](07-templates/project-docs/agents-router-template.md) | **Single SoT** template dokumen proyek & skema JSON `.ei/` | Human-maintained (wajib approval) |
-| [08-project-registry/](08-project-registry/INDEX.md) | Daftar proyek lokal (`projects.yaml` = Single SoT) | `INDEX.md` **auto-generated** |
-| [09-context-engine/](09-context-engine/retrieval-policy.md) | Aturan pengambilan konteks hemat token (`<= 8k`) | Human-maintained (wajib approval) |
-| [10-evaluation/](10-evaluation/baseline-validation-report.md) | Laporan validasi & evaluasi berkala | Evidence-based reports |
-| [11-change-management/](11-change-management/changelog.md) | `proposals/` (staging agen), `changelog.md`, `archive/` | **Agent boleh draf** di `proposals/` |
-| [scripts/](scripts/validate-memory.mjs) | Validator, index builder, hooks, & mesin `scripts/ei/` (Node `v24+`) | Human-maintained (wajib approval) |
+  ```powershell
+  node C:\engineering-intelligence-home\scripts\scaffold-project-context.mjs --project "<folder-proyek>" --apply --init-ei
+  ```
 
-## Cara Kerja 80/20 & Prioritas Saat Bentrok
+Setelah itu, alur kerjanya singkat saja: agen membaca index atau konteks relevan dari `.ei/`, menanyakan hal yang masih ambigu sebelum menyentuh skema atau aturan bisnis, mengerjakan bagian yang sudah disetujui, lalu menjalankan pengecekan.
 
-- **Default Loop:** `Orient (INDEX / ei retrieve + impact) → Check Unknowns → Build & Test → Sync (ei update + render-docs + validate) → Report`.
-- **80% Otomatis:** agen membaca konteks, menguji perubahan (maks 3 percobaan), menyinkronkan `.ei/` + `docs/ontology/`, dan mencatat milestone.
-- **20% Wajib Manusia:** aturan bisnis yang `unknown`/ambigu, konflik `intended` vs `actual`, perubahan `PRD`/`TRD`/skema DB/API, dependency baru, operasi destruktif, dan promosi ke Home Repo.
-- **Urutan Kebenaran (Tertinggi → Terendah):** `Safety/AISVS` > `Approved Business Intent (intended)` > `Explicit Project Overrides` > `Observed Code & Tests (actual/verified)` > `Unverified AI Inferences`.
+File definisi bisnis di `.ei/ontology/*.json`, alur kerja di `.ei/workflows/*.json`, dan seluruh isi utama repo ini dijaga oleh hook `write-guard`. Agen boleh menyiapkan draf di `11-change-management/proposals/`, tapi untuk mengubah definisi resmi selalu wajib minta konfirmasi manusia dulu.
 
-## Menambah & Merawat Proyek
+## Perawatan rutin
 
-1. **Proyek sederhana (`Track 0`):** Cukup `README.md`, kode, dan test dasar. Tambahkan entri di `08-project-registry/projects.yaml` dengan `track: Track 0` dan `ei_enabled: false`. **Tidak perlu `.ei/`.**
-2. **Proyek sedang (`Track 1`) / kompleks (`Track 2`):**
-   ```powershell
-   node C:\engineering-intelligence-home\scripts\scaffold-project-context.mjs --project "<dir>" --apply --init-ei
-   ```
-   Pada `Track 2` (uang, auth, approval, multi-modul), jalankan `ei validate --strict` sebelum sign-off milestone.
-3. **Merawat Home Repo (setelah perubahan yang disetujui):**
-   ```powershell
-   node C:\engineering-intelligence-home\scripts\build-indexes.mjs
-   node C:\engineering-intelligence-home\scripts\validate-memory.mjs
-   node C:\engineering-intelligence-home\scripts\self-eval.mjs
-   ```
+Setiap kali ada perubahan yang sudah disetujui di repo ini, cukup jalankan:
+
+```powershell
+node scripts/build-indexes.mjs
+node scripts/validate-memory.mjs
+node scripts/test-home-system.mjs
+node scripts/test-ei-system.mjs
+```
+
+Kalau ingin tahu aturan lengkap tentang batas peran agen dan prioritas saat terjadi konflik instruksi, mulai dari [01-agent-instructions/core/global-protocol.md](01-agent-instructions/core/global-protocol.md) dan [06-skills/engineering-intelligence/SKILL.md](06-skills/engineering-intelligence/SKILL.md).

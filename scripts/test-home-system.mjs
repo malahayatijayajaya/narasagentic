@@ -375,3 +375,120 @@ test('Gap-3 (Project Onboarding): scaffold-project-context detects stack and sca
     fs.rmSync(tmpProj, { recursive: true, force: true });
   }
 });
+
+test('PROP-2026-003: write-guard blocks secrets written outside Home Repo too', () => {
+  const secretToken = ['sk', '1234567890abcdefghijklmnop'].join('-');
+  const res = spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'write-guard.mjs')], {
+    input: JSON.stringify({
+      toolCall: {
+        name: 'write_file',
+        args: { Path: 'C:\\some-external-project\\.env', Content: `API_KEY=${secretToken}` },
+      },
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(res.status, 0);
+  const parsed = JSON.parse(res.stdout || '{}');
+  assert.equal(parsed.decision, 'deny');
+});
+
+test('F.2 Audit: lint-only does NOT clear test-witness dirty state for business logic files; Track 0 repo skips EI nag', () => {
+  const tmpArt = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-f2-art-'));
+  const tmpTiny = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-f2-tiny-'));
+  try {
+    // 1. Edit a business logic file -> lint-only must NOT clear dirty state
+    spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'post-tool-dispatch.mjs')], {
+      input: JSON.stringify({
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: tmpArt,
+        toolCall: { name: 'edit_file', args: { Path: 'C:\\app\\src\\tax.js' } },
+        error: '',
+      }),
+      encoding: 'utf8',
+    });
+    spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'post-tool-dispatch.mjs')], {
+      input: JSON.stringify({
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: tmpArt,
+        toolCall: { name: 'run_command', args: { CommandLine: 'npm run lint' } },
+        error: '',
+      }),
+      encoding: 'utf8',
+    });
+    const stopAfterLint = spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'test-witness.mjs')], {
+      input: JSON.stringify({
+        hookEventName: 'Stop',
+        artifactDirectoryPath: tmpArt,
+        terminationReason: 'NO_TOOL_CALL',
+        continuationActive: false,
+      }),
+      encoding: 'utf8',
+    });
+    assert.equal(JSON.parse(stopAfterLint.stdout || '{}').decision, 'continue');
+
+    // 2. Real test run clears dirty state
+    spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'post-tool-dispatch.mjs')], {
+      input: JSON.stringify({
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: tmpArt,
+        toolCall: { name: 'run_command', args: { CommandLine: 'npm test' } },
+        error: '',
+      }),
+      encoding: 'utf8',
+    });
+    const stopAfterTest = spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'test-witness.mjs')], {
+      input: JSON.stringify({
+        hookEventName: 'Stop',
+        artifactDirectoryPath: tmpArt,
+        terminationReason: 'NO_TOOL_CALL',
+        continuationActive: false,
+      }),
+      encoding: 'utf8',
+    });
+    assert.equal(stopAfterTest.stdout.trim(), '{}');
+
+    // 3. Track 0 tiny 2-file package.json repo must NOT trigger [EI Knowledge Missing]
+    fs.writeFileSync(path.join(tmpTiny, 'package.json'), '{"name":"tiny"}', 'utf8');
+    fs.writeFileSync(path.join(tmpTiny, 'index.js'), 'export const x = 1;\n', 'utf8');
+    const ctxRes = spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'context-monitor.mjs')], {
+      input: JSON.stringify({
+        conversationId: 'f2-tiny',
+        invocationNum: 0,
+        initialNumSteps: 1,
+        cwd: tmpTiny,
+        artifactDirectoryPath: tmpArt,
+      }),
+      encoding: 'utf8',
+    });
+    assert.ok(!ctxRes.stdout.includes('EI Knowledge Missing'), 'Track 0 tiny repo should not be nagged for .ei/');
+  } finally {
+    fs.rmSync(tmpArt, { recursive: true, force: true });
+    fs.rmSync(tmpTiny, { recursive: true, force: true });
+  }
+});
+
+test('write-guard gates project .ei/ontology/*.json and .ei/workflows/*.json edits', () => {
+  for (const rel of [
+    'C:\\my-app\\.ei\\ontology\\finance.json',
+    'C:\\my-app\\.ei\\workflows\\approval.json',
+  ]) {
+    const res = spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'write-guard.mjs')], {
+      input: JSON.stringify({
+        toolCall: { name: 'edit_file', args: { Path: rel, Replacement: '{}' } },
+      }),
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 0);
+    assert.equal(JSON.parse(res.stdout || '{}').decision, 'ask');
+  }
+
+  // Non-ontology cache files inside .ei/ remain unrestricted
+  const cacheRes = spawnSync('node', [path.join(HOME, 'scripts', 'hooks', 'write-guard.mjs')], {
+    input: JSON.stringify({
+      toolCall: { name: 'write_file', args: { Path: 'C:\\my-app\\.ei\\cache\\index.json', Content: '{}' } },
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(cacheRes.status, 0);
+  assert.equal(cacheRes.stdout.trim(), '{}');
+});

@@ -45,7 +45,7 @@ Every knowledge item must carry: `id`, `project_id`, `type`, `source_refs[]` (`p
 
 - **Pure Node.js `v24+` stdlib:** Zero external npm/Python dependencies (`INC-2026-002` / `PREV-002`). All ontology, workflow, knowledge graph, and retrieval data live natively inside `<repo>/.ei/`.
 - **Track Proportionality:**
-  - **Track 0:** Quick lookup (`ei retrieve --budget 2000`) when touching shared files.
+  - **Track 0:** Skip `.ei/` completely (do not generate empty ontology or graphs).
   - **Track 1–2:** Run `ei retrieve` + `ei impact` before design/Spec-Delta; attach compact EI Impact Summary to approval proposal; run `ei validate` after changes; run `ei update` + `ei render-docs` before closing.
 - **Human-Readable Failure Reports:** Every integrity failure/warning must explain (1) *what* failed, (2) *why it matters to business/system*, and (3) *concrete action to resolve*.
 - **Default Strictness & Enforcement Matrix:**

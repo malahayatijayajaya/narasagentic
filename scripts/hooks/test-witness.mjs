@@ -4,14 +4,29 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NON_VERIFY_PREFIX_RE = /^(?:echo|write-output|write-host|printf|cat|type|get-content|ls|dir|get-childitem|git\s+(?:status|log|diff|show|branch)|rem|#)\b/i;
-const REAL_VERIFY_SEG_RE = /^(?:(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?(?:test|vitest|jest|lint|typecheck|build|check)\b|npx(?:\.cmd)?\s+(?:vitest|jest|tsc|eslint|playwright|mocha|ava)\b|node(?:\.exe)?\s+(?:--test\b|[^\n]*?(?:validate-memory|build-indexes|self-eval|ei[/\\]cli\.mjs\s+validate)(?:\.mjs)?\b)|(?:vitest|jest|pytest|mocha|ava|tsc|eslint|cargo\s+test|go\s+test|dotnet\s+(?:test|build)|mvn\s+test|gradle\s+test)\b)/i;
+const REAL_TEST_SEG_RE = /^(?:(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?(?:test|vitest|jest)\b|npx(?:\.cmd)?\s+(?:vitest|jest|playwright|mocha|ava)\b|node(?:\.exe)?\s+--test\b|(?:vitest|jest|pytest|mocha|ava|cargo\s+test|go\s+test|dotnet\s+test|mvn\s+test|gradle\s+test)\b)/i;
+const HOME_VALIDATE_SEG_RE = /^node(?:\.exe)?\s+[^\n]*?(?:validate-memory|build-indexes|self-eval|ei[/\\]cli\.mjs\s+validate)(?:\.mjs)?\b/i;
 
-export function isRealVerificationCommand(cmd) {
+export function isRealVerificationCommand(cmd, dirtyFiles = []) {
   const segments = String(cmd || '').split(/[;\r\n]+|\|\||&&/);
+  const onlyHomeOrDocsDirty =
+    Array.isArray(dirtyFiles) &&
+    dirtyFiles.length > 0 &&
+    dirtyFiles.every((f) => {
+      const norm = String(f || '').replace(/\\/g, '/').toLowerCase();
+      return (
+        norm.startsWith('c:/engineering-intelligence-home/') ||
+        norm.includes('/.ei/') ||
+        /\/docs\/ontology\//.test(norm) ||
+        norm.endsWith('.md')
+      );
+    });
+
   for (const rawSeg of segments) {
     const seg = rawSeg.trim();
     if (!seg || NON_VERIFY_PREFIX_RE.test(seg)) continue;
-    if (REAL_VERIFY_SEG_RE.test(seg)) return true;
+    if (REAL_TEST_SEG_RE.test(seg)) return true;
+    if (HOME_VALIDATE_SEG_RE.test(seg) && (dirtyFiles.length === 0 || onlyHomeOrDocsDirty)) return true;
   }
   return false;
 }
@@ -67,7 +82,7 @@ export function handlePostToolUse(input, stateFile, artifactDir = '') {
 
   if (name === 'run_command') {
     const cmd = String(args.CommandLine || '').trim();
-    if (isRealVerificationCommand(cmd)) {
+    if (isRealVerificationCommand(cmd, state.dirtyFiles || [])) {
       state.dirty = false;
       state.dirtyFiles = [];
       state.lastWitness = {

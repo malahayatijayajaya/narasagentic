@@ -587,3 +587,83 @@ test('EI-9: Persistent stale flag, exact-path edge cleanup, full rebuild determi
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('EI-10 (PROP-2026-003): FOLLOWED_BY direction, single-line SQL DDL columns, and comment-stripped API contract check', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-f1-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'db'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'src', 'routes'), { recursive: true });
+    fs.mkdirSync(path.join(dir, '.ei', 'workflows'), { recursive: true });
+
+    // Single-line SQL DDL
+    fs.writeFileSync(path.join(dir, 'db', 'schema.sql'), 'CREATE TABLE invoices (id INT PRIMARY KEY, total NUMERIC(12,2), status TEXT);\n', 'utf8');
+
+    // API field mentioned ONLY in a comment
+    fs.writeFileSync(
+      path.join(dir, 'src', 'routes', 'invoices.js'),
+      "// removed approved_by from payload\napp.post('/api/invoices/approve', (req, res) => { res.json({ id: 1, status: 'approved' }); });\n",
+      'utf8'
+    );
+
+    // Workflow transition
+    writeJson(path.join(dir, '.ei', 'workflows', 'inv.json'), {
+      schema_version: '1.0.0',
+      project_id: 'PRJ-F1',
+      id: 'WF-INV',
+      name: 'Invoice',
+      domain: 'finance',
+      knowledge_status: 'confirmed',
+      steps: [
+        { id: 'STEP-DRAFT', name: 'Draft', mandatory: true },
+        { id: 'STEP-APPROVE', name: 'Approve', mandatory: true },
+      ],
+      transitions: [{ from: 'STEP-DRAFT', to: 'STEP-APPROVE' }],
+    });
+
+    initProjectEi(dir, { projectId: 'PRJ-F1', projectName: 'F1 Test' });
+    const cfg = loadConfig(dir);
+    const graph = loadGraph(dir, cfg);
+
+    // 1. Single-line SQL DDL columns extracted
+    assert.ok(graph.nodes.some((n) => n.id === 'COL-INVOICES-ID'));
+    assert.ok(graph.nodes.some((n) => n.id === 'COL-INVOICES-TOTAL'));
+    assert.ok(graph.nodes.some((n) => n.id === 'COL-INVOICES-STATUS'));
+
+    // 2. FOLLOWED_BY edge direction matches STEP-DRAFT -> STEP-APPROVE
+    assert.ok(graph.edges.some((e) => e.from === 'STEP-DRAFT' && e.to === 'STEP-APPROVE' && e.type === 'FOLLOWED_BY'));
+    assert.equal(graph.edges.some((e) => e.from === 'STEP-APPROVE' && e.to === 'STEP-DRAFT' && e.type === 'FOLLOWED_BY'), false);
+
+    // 3. Comment-only required field triggers API_CONTRACT_MISSING_FIELD
+    const baselinePath = path.join(dir, '.ei', 'baseline', 'snapshot.json');
+    const baseline = readJson(baselinePath);
+    baseline.api_contracts = [{ id: 'API-POST-API-INVOICES-APPROVE', method_path: 'POST /api/invoices/approve', required_fields: ['approved_by'] }];
+    writeJson(baselinePath, baseline);
+
+    const val = validateProjectEi(dir, { checkDocs: false });
+    assert.equal(val.ok, false);
+    assert.ok(val.errors.some((e) => e.code === 'API_CONTRACT_MISSING_FIELD'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('EI-11 (F.2 Audit): Prisma ORM calls produce READS_FROM / WRITES_TO table edges', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-f2-prisma-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'db'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'src', 'services'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'db', 'schema.sql'), 'CREATE TABLE inventory (sku TEXT PRIMARY KEY, qty INT);\n', 'utf8');
+    fs.writeFileSync(
+      path.join(dir, 'src', 'services', 'stock.js'),
+      'export const dec = (prisma, sku) => prisma.inventory.update({ where: { sku }, data: { qty: 0 } });\nexport const list = (prisma) => prisma.inventory.findMany();\n',
+      'utf8'
+    );
+    initProjectEi(dir, { projectId: 'PRJ-F2-PRISMA', projectName: 'PrismaTest' });
+    const cfg = loadConfig(dir);
+    const graph = loadGraph(dir, cfg);
+    assert.ok(graph.edges.some((e) => e.from === 'SVC-SRC-SERVICES-STOCK' && e.to === 'TBL-INVENTORY' && e.type === 'WRITES_TO'));
+    assert.ok(graph.edges.some((e) => e.from === 'SVC-SRC-SERVICES-STOCK' && e.to === 'TBL-INVENTORY' && e.type === 'READS_FROM'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -13,6 +13,7 @@ import {
 } from './common.mjs';
 import { buildAdjacency, loadGraph } from './graph.mjs';
 import { renderOntologyDocs } from './render-docs.mjs';
+import { stripComments } from './extractors.mjs';
 
 function makeFinding(severity, dimension, code, message, whyItMatters, fix, target = null) {
   return { severity, dimension, code, message, why_it_matters: whyItMatters, fix, target };
@@ -599,7 +600,8 @@ export function validateProjectEi(projectDir, { strict = false, checkDocs = true
       } else if (Array.isArray(contract.required_fields) && contract.required_fields.length > 0 && apiNode.path) {
         const apiFile = path.join(root, apiNode.path);
         if (fs.existsSync(apiFile)) {
-          const src = fs.readFileSync(apiFile, 'utf8');
+          const rawSrc = fs.readFileSync(apiFile, 'utf8');
+          const src = stripComments(rawSrc, path.extname(apiFile).toLowerCase());
           for (const field of contract.required_fields) {
             if (!src.includes(String(field))) {
               errors.push(

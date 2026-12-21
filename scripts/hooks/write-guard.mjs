@@ -39,6 +39,10 @@ function isUnderHome(normPath) {
   return normPath === HOME_NORM || normPath.startsWith(`${HOME_NORM}/`);
 }
 
+function isProtectedProjectEiFile(normPath) {
+  return /\/\.ei\/(?:ontology|workflows)\/[^/]+\.json$/.test(normPath);
+}
+
 function isUnderProposals(normPath) {
   return normPath.startsWith(PROPOSALS_NORM);
 }
@@ -98,23 +102,30 @@ function main() {
     const target = normalizePath(args.Path);
     const body = collectWriteText(args);
 
-    if (isUnderHome(target)) {
-      for (const pat of SECRET_PATTERNS) {
-        if (pat.test(body)) {
-          process.stdout.write(JSON.stringify({
-            decision: 'deny',
-            reason: 'Blocked: potential secret/token pattern detected inside Home Repository write.',
-          }));
-          return;
-        }
-      }
-      if (!isUnderProposals(target)) {
+    for (const pat of SECRET_PATTERNS) {
+      if (pat.test(body)) {
         process.stdout.write(JSON.stringify({
-          decision: 'ask',
-          reason: 'Canonical Home Repository files require explicit human approval. Draft proposals in 11-change-management/proposals/ instead.',
+          decision: 'deny',
+          reason: 'Blocked: potential secret/token pattern detected in file write.',
         }));
         return;
       }
+    }
+
+    if (isProtectedProjectEiFile(target)) {
+      process.stdout.write(JSON.stringify({
+        decision: 'ask',
+        reason: 'Project ontology/workflow definitions (.ei/ontology/*.json, .ei/workflows/*.json) require explicit human confirmation before editing.',
+      }));
+      return;
+    }
+
+    if (isUnderHome(target) && !isUnderProposals(target)) {
+      process.stdout.write(JSON.stringify({
+        decision: 'ask',
+        reason: 'Canonical Home Repository files require explicit human approval. Draft proposals in 11-change-management/proposals/ instead.',
+      }));
+      return;
     }
   }
 
