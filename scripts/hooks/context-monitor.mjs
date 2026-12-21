@@ -24,6 +24,41 @@ function writeJsonSafe(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
 }
 
+function hasProjectMarker(dir) {
+  const markers = ['package.json', 'pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml', 'pom.xml', 'composer.json'];
+  if (markers.some((m) => fs.existsSync(path.join(dir, m)))) return true;
+  try {
+    return fs.readdirSync(dir).some((name) => /\.(csproj|sln)$/i.test(name));
+  } catch {
+    return false;
+  }
+}
+
+function isSoftwareRepo(dir) {
+  if (hasProjectMarker(dir)) return true;
+  // Detect monorepos (e.g. frontend/, backend/, apps/*, services/*)
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  // If root has no .git, treat top-level container folders like C:\projects as non-repo containers
+  if (!fs.existsSync(path.join(dir, '.git'))) return false;
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (hasProjectMarker(path.join(dir, entry.name))) return true;
+  }
+  return false;
+}
+
+function isContainerRoot(dir) {
+  const normDir = norm(dir).replace(/\/+$/, '');
+  if (normDir === 'c:/projects') return true;
+  if (fs.existsSync(path.join(dir, '.git')) || hasProjectMarker(dir)) return false;
+  return false;
+}
+
 function main() {
   let raw = '';
   try {
@@ -59,13 +94,23 @@ function main() {
   if (invocationNum === 0 && !convState.checkedRouter && cwd) {
     convState.checkedRouter = true;
     const cwdNorm = norm(cwd);
-    const isRealProject = cwdNorm && !cwdNorm.startsWith(HOME_NORM) && !cwdNorm.endsWith('/.gemini/antigravity/scratch');
+    const isRealProject =
+      cwdNorm &&
+      !cwdNorm.startsWith(HOME_NORM) &&
+      !cwdNorm.endsWith('/.gemini/antigravity/scratch') &&
+      !isContainerRoot(cwd);
     if (isRealProject && fs.existsSync(cwd)) {
       const hasAgents = fs.existsSync(path.join(cwd, 'AGENTS.md'));
       const hasDotAgents = fs.existsSync(path.join(cwd, '.agents'));
       if (!hasAgents && !hasDotAgents) {
         notices.push(
           `[Workspace Router Missing] '${cwd}' has no AGENTS.md or .agents/. Triage Track 0/1/2; for Track 1-2 projects you may run 'node C:/engineering-intelligence-home/scripts/scaffold-project-context.mjs --project "${cwd}" --apply' (with user approval if Track 2).`
+        );
+      }
+      const hasEi = fs.existsSync(path.join(cwd, '.ei', 'config.json'));
+      if (isSoftwareRepo(cwd) && !hasEi) {
+        notices.push(
+          `[EI Knowledge Missing] Software repo '${cwd}' has no .ei/config.json. For Track 1-2 feature/audit work, run 'node C:/engineering-intelligence-home/scripts/ei/cli.mjs init --project "${cwd}"' to map ontology, graph & human docs/ontology/.`
         );
       }
     }
@@ -83,7 +128,9 @@ function main() {
   const estTokens = Math.round(bytes / 4);
   let level = null;
   if (bytes >= DEFAULT_CRITICAL_BYTES) level = 'critical';
-  else if (bytes >= DEFAULT_WARN_BYTES || steps >= DEFAULT_WARN_STEPS) level = 'warning';
+  else if (bytes >= DEFAULT_WARN_BYTES || (steps >= DEFAULT_WARN_STEPS && bytes >= DEFAULT_WARN_BYTES * 0.6)) {
+    level = 'warning';
+  }
 
   if (level && convState.warnedLevel !== level && !(convState.warnedLevel === 'critical' && level === 'warning')) {
     convState.warnedLevel = level;

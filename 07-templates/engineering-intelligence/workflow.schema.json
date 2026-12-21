@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EI Business Workflow Specification",
+  "type": "object",
+  "required": ["schema_version", "project_id", "id", "name", "steps", "transitions"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "project_id": { "type": "string" },
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "domain": { "type": "string" },
+    "knowledge_status": { "enum": ["confirmed", "inferred", "proposed", "unknown", "deprecated"] },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "mandatory"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "mandatory": { "type": "boolean" },
+          "approval_required": { "type": "boolean" },
+          "required_permission": { "type": ["string", "null"] },
+          "preconditions": { "type": "array", "items": { "type": "string" } },
+          "postconditions": { "type": "array", "items": { "type": "string" } },
+          "implemented_by": { "type": "array", "items": { "type": "string" } },
+          "writes_to": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "guard": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "source_refs": { "type": "array" },
+    "version": { "type": "string" },
+    "updated_at": { "type": "string" }
+  }
+}

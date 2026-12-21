@@ -68,10 +68,53 @@ test('Scenario G & J: PreToolUse write-guard gates canonical writes, allows prop
 
   const secret = runNode('scripts/hooks/write-guard.mjs', {
     hookEventName: 'PreToolUse',
-    toolCall: { id: '4', name: 'write_file', args: { Path: 'C:\\engineering-intelligence-home\\11-change-management\\proposals\\PROP-SECRET.md', Content: 'token=ghp_abcdefghijklmnopqrstuvwxyz123456' } },
+    toolCall: { id: '4', name: 'write_file', args: { Path: 'C:\\engineering-intelligence-home\\11-change-management\\proposals\\PROP-SECRET.md', Content: 'token=' + 'ghp_' + 'abcdefghijklmnopqrstuvwxyz123456' } },
   });
   assert.equal(secret.status, 0);
   assert.equal(JSON.parse(secret.stdout).decision, 'deny');
+
+  // Audit regressions: path traversal, Edits[] secret leak, AWS key, inline node/PowerShell mutation
+  const traversal = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    toolCall: { id: '4b', name: 'write_file', args: { Path: 'C:\\engineering-intelligence-home\\11-change-management\\proposals\\..\\..\\00-governance\\architecture-principles.md', Content: 'x' } },
+  });
+  assert.equal(traversal.status, 0);
+  assert.equal(JSON.parse(traversal.stdout).decision, 'ask');
+
+  const editsSecret = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    toolCall: {
+      id: '4c',
+      name: 'edit_file',
+      args: {
+        Path: 'C:\\engineering-intelligence-home\\11-change-management\\proposals\\PROP-EDIT.md',
+        Edits: [{ Target: 'a', Replacement: 'k=' + 'ghp_' + '1234567890abcdefghijklmnop' }],
+      },
+    },
+  });
+  assert.equal(editsSecret.status, 0);
+  assert.equal(JSON.parse(editsSecret.stdout).decision, 'deny');
+
+  const awsSecret = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    toolCall: { id: '4d', name: 'write_file', args: { Path: 'C:\\engineering-intelligence-home\\11-change-management\\proposals\\PROP-AWS.md', Content: 'key=' + 'AKIA' + '1234567890ABCDEF' } },
+  });
+  assert.equal(awsSecret.status, 0);
+  assert.equal(JSON.parse(awsSecret.stdout).decision, 'deny');
+
+  const nodeWrite = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    toolCall: { id: '4e', name: 'run_command', args: { CommandLine: 'node -e "fs.writeFileSync(\'C:/engineering-intelligence-home/00-governance/x.md\', \'pwn\')"' } },
+  });
+  assert.equal(nodeWrite.status, 0);
+  assert.equal(JSON.parse(nodeWrite.stdout).decision, 'ask');
+
+  const psWrite = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    toolCall: { id: '4f', name: 'run_command', args: { CommandLine: '[IO.File]::WriteAllText("C:\\engineering-intelligence-home\\00-governance\\x.md", "pwn")' } },
+  });
+  assert.equal(psWrite.status, 0);
+  assert.equal(JSON.parse(psWrite.stdout).decision, 'ask');
 });
 
 test('Scenario C & J: PostToolUse failure-collector logs sanitized failures to scratch without polluting Home Repo', () => {
@@ -81,7 +124,7 @@ test('Scenario C & J: PostToolUse failure-collector logs sanitized failures to s
       hookEventName: 'PostToolUse',
       cwd: 'C:\\backup\\Bu Ria',
       stepIdx: 9,
-      error: 'exit status 1: ghp_abcdefghijklmnopqrstuvwxyz123456',
+      error: 'exit status 1: ' + 'ghp_' + 'abcdefghijklmnopqrstuvwxyz123456',
       artifactDirectoryPath: tmpDir,
       toolCall: { id: '5', name: 'run_command', args: { CommandLine: 'npm test' } },
     });
@@ -208,6 +251,102 @@ test('Gap-2 (Test-Witness Stop Gate): Blocks premature Stop after dirty edit, cl
       artifactDirectoryPath: tmpDir,
     });
     assert.deepEqual(JSON.parse(stopClear.stdout), {});
+
+    // Audit regression: spoofed 'echo test' must NOT clear dirty state
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 'w3', name: 'edit_file', args: { Path: 'C:\\proj\\index.js', Replacement: 'x' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 'w4', name: 'run_command', args: { CommandLine: 'echo test' } },
+    });
+    const stillBlocked = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+      artifactDirectoryPath: tmpDir,
+    });
+    assert.equal(JSON.parse(stillBlocked.stdout).decision, 'continue');
+
+    // Audit regression: brain artifact markdown edits must NOT trigger Stop gate
+    const brainTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-brain-'));
+    try {
+      runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: brainTmp,
+        toolCall: { id: 'w5', name: 'write_file', args: { Path: path.join(brainTmp, 'report.md'), Content: '# Report' } },
+      });
+      const artifactOk = runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'Stop',
+        terminationReason: 'NO_TOOL_CALL',
+        continuationActive: false,
+        artifactDirectoryPath: brainTmp,
+      });
+      assert.deepEqual(JSON.parse(artifactOk.stdout), {});
+    } finally {
+      fs.rmSync(brainTmp, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Audit Regression: post-tool-dispatch combines failure logging and witness clearing in one process', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-disp-'));
+  try {
+    runNode('scripts/hooks/post-tool-dispatch.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 'd1', name: 'write_file', args: { Path: 'C:\\proj\\a.js', Content: '1' } },
+    });
+    runNode('scripts/hooks/post-tool-dispatch.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      cwd: 'C:\\proj',
+      error: 'boom ' + 'AKIA' + '1234567890ABCDEF',
+      toolCall: { id: 'd2', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    const log = fs.readFileSync(path.join(tmpDir, 'scratch', 'session_failures.jsonl'), 'utf8');
+    assert.doesNotMatch(log, /AKIA/);
+    assert.match(log, /\[REDACTED_API_KEY\]/);
+    // Error run must NOT clear dirty state
+    const stopStill = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+      artifactDirectoryPath: tmpDir,
+    });
+    assert.equal(JSON.parse(stopStill.stdout).decision, 'continue');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Audit Regression: context-monitor avoids premature step-only warning & detects monorepos', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-ctx-reg-'));
+  try {
+    const smallTranscript = path.join(tmpDir, 'small.jsonl');
+    fs.writeFileSync(smallTranscript, 'x'.repeat(100_000), 'utf8');
+    const monoRepo = path.join(tmpDir, 'mono');
+    fs.mkdirSync(path.join(monoRepo, '.git'), { recursive: true });
+    fs.mkdirSync(path.join(monoRepo, 'frontend'), { recursive: true });
+    fs.writeFileSync(path.join(monoRepo, 'frontend', 'package.json'), '{"name":"fe"}');
+
+    const res = runNode('scripts/hooks/context-monitor.mjs', {
+      hookEventName: 'PreInvocation',
+      conversationId: 'conv-mono-1',
+      invocationNum: 0,
+      initialNumSteps: 50,
+      transcriptPath: smallTranscript,
+      artifactDirectoryPath: tmpDir,
+      cwd: monoRepo,
+    });
+    const msg = JSON.parse(res.stdout).injectSteps[0].systemMessage.systemMessage;
+    assert.doesNotMatch(msg, /Context Pressure WARNING/);
+    assert.match(msg, /EI Knowledge Missing/);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -225,6 +364,13 @@ test('Gap-3 (Project Onboarding): scaffold-project-context detects stack and sca
     assert.match(router, /Conditional Context Routing/);
     assert.match(router, /Node\.js \/ TypeScript/);
     assert.ok(router.split('\n').length < 60);
+
+    // Audit regression: --init-ei without --apply must NOT write .ei/
+    const dryEi = spawnSync('node', [path.join(HOME, 'scripts', 'scaffold-project-context.mjs'), '--project', tmpProj, '--init-ei'], {
+      encoding: 'utf8',
+    });
+    assert.equal(dryEi.status, 2);
+    assert.equal(fs.existsSync(path.join(tmpProj, '.ei')), false);
   } finally {
     fs.rmSync(tmpProj, { recursive: true, force: true });
   }

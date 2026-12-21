@@ -25,10 +25,11 @@ Canonical platform-agnostic behavioral protocol referenced by Antigravity and ot
 
 Before creating or modifying project or canonical Home Repo files:
 1. Read the assigned task, relevant project docs, and applicable Home Repo `INDEX.md` entries.
-2. Inspect the current implementation and callers.
+2. Inspect the current implementation and callers (for repos with `.ei/`, run `scripts/ei/cli.mjs retrieve` + `impact` to check business entities, data sources, workflows, and blast radius).
 3. Propose intended changes, exact affected file paths, approach (`ponytail` rung + plain-language summary), and risks/dependencies.
 4. **Pause and wait for explicit human approval** before editing foundation docs (`PRD`, `TRD`, `DATABASE-DESIGN`, `API-DESIGN`), changing DB schemas/contracts, installing packages, running destructive commands, modifying canonical Home Repo files, or marking work `Done`.
 5. **Zero-Assumption Protocol:** Never invent unstated business rules, formulas, or constraints—stop and present (a) what is missing, (b) why it matters, and (c) 2–3 viable options.
+6. **Post-Change EI Sync (when `.ei/` exists):** Run `ei validate` (with existing tests), refresh `ei update` incrementally, and keep human `docs/ontology/` in sync via `ei render-docs`.
 
 ---
 

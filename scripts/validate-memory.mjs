@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseFrontmatter } from './frontmatter.mjs';
 
 const HOME_REPO = 'C:\\engineering-intelligence-home';
 const RULES_DIR = path.join(process.env.USERPROFILE || 'C:\\Users\\USER', '.gemini', 'config', 'rules');
@@ -22,14 +23,21 @@ const LINK_SCAN_DIRS = [
   '10-evaluation',
   '11-change-management',
 ];
+const SECRET_SCAN_DIRS = ['scripts', '06-skills'];
+const TEXT_SCAN_EXTS = new Set(['.md', '.mjs', '.js', '.cjs', '.ts', '.tsx', '.json', '.yaml', '.yml', '.ps1', '.sh', '.py']);
 const VALID_STATUSES = new Set(['proposed', 'validated', 'deprecated', 'rejected', 'archived']);
 const VALID_TRIGGERS = new Set(['always_on', 'model_decision', 'glob', 'manual']);
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z0-9 ]+ PRIVATE KEY-----/,
-  /\bghp_[A-Za-z0-9]{20,}\b/,
-  /\bsk-[A-Za-z0-9]{20,}\b/,
-  /\btvly-[A-Za-z0-9]{16,}\b/,
+  /\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/,
+  /\bsk-[A-Za-z0-9_-]{20,}\b/,
+  /\btvly-[A-Za-z0-9_-]{16,}\b/,
   /\bAIza[A-Za-z0-9_-]{20,}\b/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bsbp_[A-Za-z0-9]{20,}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+  /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+  /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s'"`]+:[^@\s'"`]+@/i,
 ];
 
 function walkMarkdown(dir) {
@@ -43,39 +51,16 @@ function walkMarkdown(dir) {
   return results;
 }
 
-function parseFrontmatter(content) {
-  const normalized = content.replace(/\r\n/g, '\n');
-  if (!normalized.startsWith('---\n')) return null;
-  const end = normalized.indexOf('\n---\n', 4);
-  if (end === -1) return null;
-  const block = normalized.slice(4, end);
-  const meta = {};
-  let currentListKey = null;
-  for (const rawLine of block.split('\n')) {
-    const line = rawLine.trimEnd();
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-    if (line.startsWith('  - ') || line.startsWith('- ')) {
-      if (currentListKey) {
-        if (!Array.isArray(meta[currentListKey])) meta[currentListKey] = [];
-        meta[currentListKey].push(line.replace(/^\s*-\s*/, '').replace(/^["']|["']$/g, '').trim());
-      }
-      continue;
-    }
-    const colon = line.indexOf(':');
-    if (colon === -1) continue;
-    const key = line.slice(0, colon).trim();
-    let val = line.slice(colon + 1).trim();
-    currentListKey = null;
-    if (val === '' || val === '[]') {
-      meta[key] = [];
-      if (val === '') currentListKey = key;
-    } else if (val.startsWith('[') && val.endsWith(']')) {
-      meta[key] = val.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
-    } else {
-      meta[key] = val.replace(/^["']|["']$/g, '');
-    }
+function walkTextFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) results.push(...walkTextFiles(full));
+    else if (entry.isFile() && TEXT_SCAN_EXTS.has(path.extname(entry.name).toLowerCase())) results.push(full);
   }
-  return meta;
+  return results;
 }
 
 function findBrokenRelativeLinks(filePath, text) {
@@ -183,6 +168,20 @@ for (const relDir of LINK_SCAN_DIRS) {
     const broken = findBrokenRelativeLinks(file, text);
     checkedLinks += 1;
     errors.push(...broken);
+  }
+}
+
+for (const relDir of SECRET_SCAN_DIRS) {
+  const absDir = path.join(HOME_REPO, relDir);
+  for (const file of walkTextFiles(absDir)) {
+    const text = fs.readFileSync(file, 'utf8');
+    const relPath = path.relative(HOME_REPO, file);
+    for (const pat of SECRET_PATTERNS) {
+      if (pat.test(text)) {
+        errors.push(`Secret pattern detected in ${relPath}`);
+        break;
+      }
+    }
   }
 }
 

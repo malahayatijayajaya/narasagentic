@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "PRJ-XXX",
+  "project_name": "Example Project",
+  "description": "Isolated Engineering Intelligence config for this repository.",
+  "ontology_dir": ".ei/ontology",
+  "workflows_dir": ".ei/workflows",
+  "graph_dir": ".ei/graph",
+  "baseline_file": ".ei/baseline/snapshot.json",
+  "cache_dir": ".ei/cache",
+  "human_ontology_docs_dir": "docs/ontology",
+  "sdlc_docs_dir": "docs",
+  "token_budget_default": 4000,
+  "token_budget_max": 8000,
+  "strict_defaults": {
+    "fail_on_hard_errors": true,
+    "fail_on_warnings": false,
+    "check_docs_drift": true
+  },
+  "exclude_dirs": [
+    ".git",
+    "node_modules",
+    ".next",
+    "dist",
+    "build",
+    "coverage",
+    ".ei/cache",
+    "scratch"
+  ]
+}

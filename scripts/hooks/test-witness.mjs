@@ -1,8 +1,20 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const VERIFY_CMD_RE = /\b(test|vitest|jest|pytest|mocha|ava|node\s+--test|validate-memory|build-indexes|self-eval|lint|typecheck|tsc|build|check)\b/i;
+const NON_VERIFY_PREFIX_RE = /^(?:echo|write-output|write-host|printf|cat|type|get-content|ls|dir|get-childitem|git\s+(?:status|log|diff|show|branch)|rem|#)\b/i;
+const REAL_VERIFY_SEG_RE = /^(?:(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?(?:test|vitest|jest|lint|typecheck|build|check)\b|npx(?:\.cmd)?\s+(?:vitest|jest|tsc|eslint|playwright|mocha|ava)\b|node(?:\.exe)?\s+(?:--test\b|[^\n]*?(?:validate-memory|build-indexes|self-eval|ei[/\\]cli\.mjs\s+validate)(?:\.mjs)?\b)|(?:vitest|jest|pytest|mocha|ava|tsc|eslint|cargo\s+test|go\s+test|dotnet\s+(?:test|build)|mvn\s+test|gradle\s+test)\b)/i;
+
+export function isRealVerificationCommand(cmd) {
+  const segments = String(cmd || '').split(/[;\r\n]+|\|\||&&/);
+  for (const rawSeg of segments) {
+    const seg = rawSeg.trim();
+    if (!seg || NON_VERIFY_PREFIX_RE.test(seg)) continue;
+    if (REAL_VERIFY_SEG_RE.test(seg)) return true;
+  }
+  return false;
+}
 
 function readJsonSafe(file, fallback) {
   try {
@@ -17,7 +29,20 @@ function writeJsonSafe(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
 }
 
-function handlePostToolUse(input, stateFile) {
+function isIgnoredTarget(target, artifactDir) {
+  const norm = String(target || '').replace(/\\/g, '/').toLowerCase();
+  if (!norm) return true;
+  if (/\/scratch\//.test(norm)) return true;
+  if (/\/11-change-management\/proposals\//.test(norm)) return true;
+  if (/\/\.gemini\/antigravity\/brain\//.test(norm)) return true;
+  if (artifactDir) {
+    const artNorm = path.resolve(artifactDir).replace(/\\/g, '/').toLowerCase();
+    if (norm === artNorm || norm.startsWith(`${artNorm}/`)) return true;
+  }
+  return false;
+}
+
+export function handlePostToolUse(input, stateFile, artifactDir = '') {
   const tool = input.toolCall || {};
   const name = tool.name || '';
   const args = tool.args || {};
@@ -25,27 +50,24 @@ function handlePostToolUse(input, stateFile) {
   const state = readJsonSafe(stateFile, { dirty: false, dirtyFiles: [], lastWitness: null });
 
   if (err) {
-    process.stdout.write('{}');
-    return;
+    return {};
   }
 
   if (name === 'write_file' || name === 'edit_file') {
     const target = String(args.Path || '').trim();
-    const isScratch = /[/\\]scratch[/\\]/i.test(target) || /[/\\]11-change-management[/\\]proposals[/\\]/i.test(target);
-    if (target && !isScratch) {
+    if (target && !isIgnoredTarget(target, artifactDir)) {
       state.dirty = true;
       if (!state.dirtyFiles.includes(target)) {
         state.dirtyFiles = [...state.dirtyFiles.slice(-19), target];
       }
       writeJsonSafe(stateFile, state);
     }
-    process.stdout.write('{}');
-    return;
+    return {};
   }
 
   if (name === 'run_command') {
     const cmd = String(args.CommandLine || '').trim();
-    if (VERIFY_CMD_RE.test(cmd)) {
+    if (isRealVerificationCommand(cmd)) {
       state.dirty = false;
       state.dirtyFiles = [];
       state.lastWitness = {
@@ -57,30 +79,36 @@ function handlePostToolUse(input, stateFile) {
     }
   }
 
-  process.stdout.write('{}');
+  return {};
 }
 
-function handleStop(input, stateFile) {
+export function handleStop(input, stateFile) {
   const reason = String(input.terminationReason || '');
   const continuationActive = Boolean(input.continuationActive);
   if (continuationActive || (reason && reason !== 'NO_TOOL_CALL')) {
-    process.stdout.write('{}');
-    return;
+    return {};
   }
 
   const state = readJsonSafe(stateFile, { dirty: false, dirtyFiles: [], lastWitness: null });
   if (!state.dirty || state.dirtyFiles.length === 0) {
-    process.stdout.write('{}');
-    return;
+    return {};
   }
 
   const sample = state.dirtyFiles.slice(0, 5).join(', ');
-  process.stdout.write(
-    JSON.stringify({
-      decision: 'continue',
-      reason: `[Test-Witness Gate] Modified file(s) lack a verified test/validation receipt since last edit (${sample}). Run the relevant check/test (exit code 0) or explicitly verify why no runnable check applies before concluding.`,
-    })
-  );
+  return {
+    decision: 'continue',
+    reason: `[Test-Witness Gate] Modified file(s) lack a verified test/validation receipt since last edit (${sample}). Run the relevant check/test (exit code 0) or explicitly verify why no runnable check applies before concluding.`,
+  };
+}
+
+export function processTestWitnessEvent(input) {
+  const artifactDir = input?.artifactDirectoryPath ? String(input.artifactDirectoryPath) : '';
+  if (!artifactDir) return {};
+  const stateFile = path.join(artifactDir, 'scratch', 'test_witness_state.json');
+  const event = String(input.hookEventName || '');
+  if (event === 'PostToolUse') return handlePostToolUse(input, stateFile, artifactDir);
+  if (event === 'Stop') return handleStop(input, stateFile);
+  return {};
 }
 
 function main() {
@@ -100,29 +128,14 @@ function main() {
     return;
   }
 
-  const artifactDir = input.artifactDirectoryPath ? String(input.artifactDirectoryPath) : '';
-  if (!artifactDir) {
-    process.stdout.write('{}');
-    return;
-  }
-
-  const stateFile = path.join(artifactDir, 'scratch', 'test_witness_state.json');
-  const event = String(input.hookEventName || '');
-
-  if (event === 'PostToolUse') {
-    handlePostToolUse(input, stateFile);
-    return;
-  }
-  if (event === 'Stop') {
-    handleStop(input, stateFile);
-    return;
-  }
-
-  process.stdout.write('{}');
+  process.stdout.write(JSON.stringify(processTestWitnessEvent(input)));
 }
 
-try {
-  main();
-} catch {
-  process.stdout.write('{}');
+const isEntry = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntry) {
+  try {
+    main();
+  } catch {
+    process.stdout.write('{}');
+  }
 }

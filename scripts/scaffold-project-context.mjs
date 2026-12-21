@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { initProjectEi } from './ei/init.mjs';
+import { renderOntologyDocs } from './ei/render-docs.mjs';
 
 function parseArgs(argv) {
   let projectDir = '';
   let apply = false;
+  let initEi = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--project' && argv[i + 1]) projectDir = argv[++i];
     else if (argv[i] === '--apply') apply = true;
+    else if (argv[i] === '--init-ei') initEi = true;
   }
-  return { projectDir, apply };
+  return { projectDir, apply, initEi };
 }
 
 function detectProjectProfile(dir) {
@@ -58,9 +62,9 @@ function buildRouterMarkdown(profile) {
 }
 
 function main() {
-  const { projectDir, apply } = parseArgs(process.argv.slice(2));
+  const { projectDir, apply, initEi } = parseArgs(process.argv.slice(2));
   if (!projectDir || !fs.existsSync(projectDir)) {
-    console.error('Usage: node scaffold-project-context.mjs --project <dir> [--apply]');
+    console.error('Usage: node scaffold-project-context.mjs --project <dir> [--apply] [--init-ei]');
     process.exit(1);
   }
   const agentsPath = path.join(projectDir, 'AGENTS.md');
@@ -68,20 +72,29 @@ function main() {
   const hasAgents = fs.existsSync(agentsPath);
   const hasDotAgents = fs.existsSync(dotAgentsDir);
 
-  if (hasAgents) {
+  if (hasAgents && !initEi) {
     console.log(`OK: '${projectDir}' already has AGENTS.md.`);
     return;
   }
 
   const profile = detectProjectProfile(projectDir);
-  if (!apply) {
-    console.log(`CHECK: '${projectDir}' is missing AGENTS.md (detected ${profile.archetype} / ${profile.stack}). Run with --apply to scaffold.`);
+  if (!apply && (!hasAgents || initEi)) {
+    const missing = [!hasAgents ? 'AGENTS.md' : null, initEi ? '.ei/ & docs/ontology/' : null].filter(Boolean).join(' and ');
+    console.log(`CHECK: '${projectDir}' requires --apply before creating/updating ${missing} (detected ${profile.archetype} / ${profile.stack}).`);
     process.exit(2);
   }
 
-  fs.writeFileSync(agentsPath, buildRouterMarkdown(profile), 'utf8');
-  if (!hasDotAgents) fs.mkdirSync(path.join(dotAgentsDir, 'rules'), { recursive: true });
-  console.log(`SCAFFOLDED: Created slim AGENTS.md router (${profile.stack}) in '${projectDir}'.`);
+  if (!hasAgents && apply) {
+    fs.writeFileSync(agentsPath, buildRouterMarkdown(profile), 'utf8');
+    if (!hasDotAgents) fs.mkdirSync(path.join(dotAgentsDir, 'rules'), { recursive: true });
+    console.log(`SCAFFOLDED: Created slim AGENTS.md router (${profile.stack}) in '${projectDir}'.`);
+  }
+
+  if (initEi && apply) {
+    const eiRes = initProjectEi(projectDir);
+    const docRes = renderOntologyDocs(projectDir);
+    console.log(`EI INITIALIZED: ${eiRes.project_id} (${eiRes.nodes} nodes, ${eiRes.edges} edges, ${docRes.files_total} human ontology docs rendered).`);
+  }
 }
 
 main();

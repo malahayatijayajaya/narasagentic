@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseFrontmatter } from './frontmatter.mjs';
 
 const HOME_REPO = 'C:\\engineering-intelligence-home';
 const CHECK_ONLY = process.argv.includes('--check');
@@ -16,29 +17,13 @@ function walkMarkdown(dir) {
   return out;
 }
 
-function extractMeta(file) {
-  const raw = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-  if (!raw.startsWith('---\n')) return null;
-  const end = raw.indexOf('\n---\n', 4);
-  if (end === -1) return null;
-  const meta = {};
-  for (const line of raw.slice(4, end).split('\n')) {
-    const idx = line.indexOf(':');
-    if (idx === -1) continue;
-    const k = line.slice(0, idx).trim();
-    const v = line.slice(idx + 1).trim().replace(/^["']|["']$/g, '');
-    meta[k] = v;
-  }
-  return meta;
-}
-
 function collectRecords(subDir) {
   const base = path.join(HOME_REPO, subDir);
   return walkMarkdown(base)
     .filter((f) => !['INDEX.md', 'README.md'].includes(path.basename(f)))
     .map((f) => ({
       rel: path.relative(base, f).replace(/\\/g, '/'),
-      meta: extractMeta(f) || {},
+      meta: parseFrontmatter(fs.readFileSync(f, 'utf8')) || {},
     }))
     .filter((r) => r.meta.id && r.meta.status !== 'archived' && r.meta.status !== 'rejected')
     .sort((a, b) => String(a.meta.id).localeCompare(String(b.meta.id)));
