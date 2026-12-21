@@ -9,7 +9,7 @@ import { renderOntologyDocs } from './render-docs.mjs';
 
 function parseArgs(argv) {
   const cmd = argv[0] || '';
-  const opts = { project: process.cwd(), json: false, strict: false, check: false, noDocsCheck: false };
+  const opts = { project: process.cwd(), json: false, strict: false, check: false, noDocsCheck: false, full: false };
   const positional = [];
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
@@ -23,6 +23,7 @@ function parseArgs(argv) {
     else if (a === '--strict') opts.strict = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--no-docs-check') opts.noDocsCheck = true;
+    else if (a === '--full') opts.full = true;
     else if (a === '--include-history') opts.includeHistory = true;
     else positional.push(a);
   }
@@ -38,7 +39,8 @@ function main() {
         'Usage: node scripts/ei/cli.mjs <command> [args] [--project <dir>] [--json]',
         'Commands:',
         '  init [--project-id ID] [--name NAME]   Initialize isolated .ei/ knowledge system',
-        '  update                                 Incremental hash-based graph & index refresh',
+        '  update [--full]                        Incremental hash-based refresh (--full rebuilds auto graph)',
+        '  rebuild                                Alias for update --full (recovery/consistency rebuild)',
         '  retrieve "<query>" [--budget N]        Hybrid BM25 + synonym + RRF + graph context',
         '  impact <nodeId|name|filePath>          Direct & indirect dependency impact analysis',
         '  path <fromId> <toId>                   Shortest path connecting two graph nodes',
@@ -55,9 +57,9 @@ function main() {
     return;
   }
 
-  if (cmd === 'update') {
-    const res = updateProjectEiIncremental(opts.project);
-    console.log(opts.json ? JSON.stringify(res, null, 2) : `EI UPDATE COMPLETE: +${res.added} ~${res.modified} -${res.removed} file(s), ${res.marked_stale.length} marked stale (${res.nodes} nodes, ${res.edges} edges).`);
+  if (cmd === 'update' || cmd === 'rebuild') {
+    const res = updateProjectEiIncremental(opts.project, { full: opts.full || cmd === 'rebuild' });
+    console.log(opts.json ? JSON.stringify(res, null, 2) : `EI ${res.mode.toUpperCase()} UPDATE COMPLETE: +${res.added} ~${res.modified} -${res.removed} file(s), ${res.marked_stale.length} marked stale (${res.nodes} nodes, ${res.edges} edges).`);
     return;
   }
 

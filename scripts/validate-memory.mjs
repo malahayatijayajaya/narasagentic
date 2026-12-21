@@ -11,6 +11,7 @@ const RECORD_DIRS = [
   '04-memory',
   '05-error-intelligence',
   '11-change-management/proposals',
+  '11-change-management/archive',
 ];
 const LINK_SCAN_DIRS = [
   '00-governance',
@@ -19,9 +20,15 @@ const LINK_SCAN_DIRS = [
   '03-knowledge-base',
   '04-memory',
   '05-error-intelligence',
+  '08-project-registry',
   '09-context-engine',
   '10-evaluation',
   '11-change-management',
+];
+const LINK_SCAN_FILES = [
+  'README.md',
+  'AGENTS.md',
+  '06-skills/engineering-standards/SKILL.md',
 ];
 const SECRET_SCAN_DIRS = ['scripts', '06-skills'];
 const TEXT_SCAN_EXTS = new Set(['.md', '.mjs', '.js', '.cjs', '.ts', '.tsx', '.json', '.yaml', '.yml', '.ps1', '.sh', '.py']);
@@ -132,11 +139,15 @@ for (const relDir of RECORD_DIRS) {
       errors.push(`Invalid status '${meta.status}' in ${relPath}`);
     }
 
-    const isProposalDir = relDir.startsWith('11-change-management');
+    const isProposalDir = relDir === '11-change-management/proposals';
+    const isArchiveDir = relDir === '11-change-management/archive';
     if (isProposalDir && meta.status === 'validated') {
       errors.push(`Governance violation: proposal file marked 'validated' in ${relPath}`);
     }
-    if (!isProposalDir && meta.status === 'proposed') {
+    if (isProposalDir && meta.status === 'archived') {
+      errors.push(`Governance violation: archived proposal still in proposals/ (${relPath})`);
+    }
+    if (!isProposalDir && !isArchiveDir && meta.status === 'proposed') {
       errors.push(`Governance violation: canonical file still marked 'proposed' in ${relPath}`);
     }
 
@@ -171,6 +182,28 @@ for (const relDir of LINK_SCAN_DIRS) {
   }
 }
 
+for (const relFile of LINK_SCAN_FILES) {
+  const absFile = path.join(HOME_REPO, relFile);
+  if (!fs.existsSync(absFile)) continue;
+  const text = fs.readFileSync(absFile, 'utf8');
+  const broken = findBrokenRelativeLinks(absFile, text);
+  checkedLinks += 1;
+  errors.push(...broken);
+}
+
+const warnings = [];
+const registryPath = path.join(HOME_REPO, '08-project-registry', 'projects.yaml');
+if (fs.existsSync(registryPath)) {
+  const regText = fs.readFileSync(registryPath, 'utf8');
+  const regMatches = regText.matchAll(/^\s*repository_path:\s*(.+)$/gm);
+  for (const m of regMatches) {
+    const rawPath = m[1].trim().replace(/^['"]|['"]$/g, '');
+    if (rawPath && !fs.existsSync(rawPath)) {
+      warnings.push(`Registry path missing or moved: ${rawPath}`);
+    }
+  }
+}
+
 for (const relDir of SECRET_SCAN_DIRS) {
   const absDir = path.join(HOME_REPO, relDir);
   for (const file of walkTextFiles(absDir)) {
@@ -202,4 +235,8 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`VALIDATION PASSED: ${records.length} governed records verified, ${checkedLinks} docs link-checked, 0 secret leaks, 0 broken links.`);
+if (warnings.length > 0) {
+  for (const w of warnings) console.warn(`WARNING: ${w}`);
+}
+
+console.log(`VALIDATION PASSED: ${records.length} governed records verified, ${checkedLinks} docs link-checked, ${warnings.length} warning(s), 0 secret leaks, 0 broken links.`);

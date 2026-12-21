@@ -43,10 +43,35 @@ export function validateProjectEi(projectDir, { strict = false, checkDocs = true
 
   const errors = [];
   const warnings = [];
-  const graph = loadGraph(root, cfg);
-  const ontologyDocs = loadOntologyFiles(root, cfg);
-  const workflowDocs = loadWorkflowFiles(root, cfg);
-  const baseline = readJson(path.join(root, cfg.baseline_file), null);
+  let graph;
+  let ontologyDocs;
+  let workflowDocs;
+  let baseline;
+  try {
+    graph = loadGraph(root, cfg);
+    ontologyDocs = loadOntologyFiles(root, cfg);
+    workflowDocs = loadWorkflowFiles(root, cfg);
+    baseline = readJson(path.join(root, cfg.baseline_file), null);
+  } catch (err) {
+    return {
+      ok: false,
+      exitCode: 1,
+      project_id: cfg.project_id,
+      strict,
+      errors: [
+        makeFinding(
+          'error',
+          'knowledge',
+          'INVALID_JSON_SYNTAX',
+          `Failed to parse .ei/ JSON or JSONL file: ${err.message}`,
+          'File graph/ontologi yang rusak membuat seluruh retrieval dan validasi gagal berjalan.',
+          'Perbaiki sintaks JSON/JSONL yang rusak atau jalankan `ei rebuild --project "<dir>"` untuk memulihkan graph.'
+        ),
+      ],
+      warnings: [],
+      summary: { total_nodes: 0, total_edges: 0, error_count: 1, warning_count: 0 },
+    };
+  }
   const { nodeMap, outMap, inMap } = buildAdjacency(graph.nodes, graph.edges);
 
   // ------------------------------------------------------------------
@@ -88,9 +113,9 @@ export function validateProjectEi(projectDir, { strict = false, checkDocs = true
       );
     }
 
-    // Drift detection via SHA-256 source_refs
+    // Drift detection via source_refs existence & SHA-256
     for (const ref of n.source_refs || []) {
-      if (!ref.path || !ref.sha256) continue;
+      if (!ref.path) continue;
       const abs = path.join(root, ref.path);
       if (!fs.existsSync(abs)) {
         warnings.push(
@@ -104,7 +129,7 @@ export function validateProjectEi(projectDir, { strict = false, checkDocs = true
             n.id
           )
         );
-      } else {
+      } else if (ref.sha256) {
         let curHash = '';
         try {
           curHash = sha256File(abs);
@@ -160,18 +185,32 @@ export function validateProjectEi(projectDir, { strict = false, checkDocs = true
         )
       );
     }
-    if (e.knowledge_status === 'confirmed' && (!nodeMap.has(e.from) || !nodeMap.has(e.to))) {
-      errors.push(
-        makeFinding(
-          'error',
-          'knowledge',
-          'BROKEN_GRAPH_EDGE',
-          `Confirmed edge '${e.from} -${e.type}-> ${e.to}' points to missing node(s).`,
-          'Relasi yang rusak membuat analisis dampak kehilangan dependensi penting.',
-          'Pastikan kedua node ada atau ubah/hapus edge yang usang.',
-          `${e.from}->${e.to}`
-        )
-      );
+    if (!nodeMap.has(e.from) || !nodeMap.has(e.to)) {
+      if (e.knowledge_status === 'confirmed') {
+        errors.push(
+          makeFinding(
+            'error',
+            'knowledge',
+            'BROKEN_GRAPH_EDGE',
+            `Confirmed edge '${e.from} -${e.type}-> ${e.to}' points to missing node(s).`,
+            'Relasi yang rusak membuat analisis dampak kehilangan dependensi penting.',
+            'Pastikan kedua node ada atau ubah/hapus edge yang usang.',
+            `${e.from}->${e.to}`
+          )
+        );
+      } else {
+        warnings.push(
+          makeFinding(
+            'warning',
+            'knowledge',
+            'BROKEN_INFERRED_EDGE',
+            `Inferred edge '${e.from} -${e.type}-> ${e.to}' references missing node(s) (${e.evidence || 'no evidence'}).`,
+            'Relasi otomatis yang menggantung dapat menandakan file/tabel dihapus, diganti nama, atau referensi belum terpetakan.',
+            'Jalankan `ei update` (atau `ei rebuild`), lalu periksa referensi di file sumber jika tetap muncul.',
+            `${e.from}->${e.to}`
+          )
+        );
+      }
     }
   }
 

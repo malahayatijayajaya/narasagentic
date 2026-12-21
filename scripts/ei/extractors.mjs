@@ -434,8 +434,13 @@ function extractMarkdown(rel, content, hash, projectId) {
     let refMatch;
     REF_ID_RE.lastIndex = 0;
     while ((refMatch = REF_ID_RE.exec(content)) !== null) {
-      if (refMatch[0] !== nodeId) {
-        edges.push(makeEdge({ from: nodeId, to: refMatch[0], type: 'AFFECTS', projectId, evidence: rel, confidence: 0.8 }));
+      const refId = refMatch[0];
+      const isSelfRef =
+        refId === nodeId ||
+        nodeId === `ADR-${refId}` ||
+        nodeId.startsWith(`ADR-${refId}-`);
+      if (!isSelfRef) {
+        edges.push(makeEdge({ from: nodeId, to: refId, type: 'AFFECTS', projectId, evidence: rel, confidence: 0.8 }));
       }
     }
   }

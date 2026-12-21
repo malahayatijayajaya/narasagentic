@@ -518,3 +518,72 @@ test('EI-8: Audit regressions (optional-step bypass, comment prose FP, Mermaid e
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('EI-9: Persistent stale flag, exact-path edge cleanup, full rebuild determinism, dangling inferred edge, corrupt JSON handling', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-mvi-'));
+  try {
+    createPayrollFixture(dir);
+    fs.mkdirSync(path.join(dir, 'src', 'orders'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src', 'orders', 'order.js'), "export const a = () => db.from('payroll_runs').select('*');\n", 'utf8');
+    fs.writeFileSync(path.join(dir, 'src', 'orders', 'reorder.js'), "export const b = () => db.from('payroll_runs').select('*');\n", 'utf8');
+
+    initProjectEi(dir, { projectId: 'PRJ-MVI', projectName: 'MVI Acceptance Test' });
+    fs.rmSync(path.join(dir, '.ei', 'ontology', 'draft.json'));
+    seedConfirmedPayrollSemantics(dir, 'PRJ-MVI');
+
+    // Pin a stale source_ref hash onto the first concept (ONT-PAY-001)
+    const ontPath = path.join(dir, '.ei', 'ontology', 'payroll.json');
+    const ont = readJson(ontPath);
+    const targetConceptId = ont.concepts[0].id;
+    ont.concepts[0].source_refs = [{ path: 'src/services/payrollCalc.js', sha256: '0000000000000000000000000000000000000000000000000000000000000000' }];
+    writeJson(ontPath, ont);
+
+    // 1st update marks stale; 2nd update with NO file changes MUST keep stale status
+    const u1 = updateProjectEiIncremental(dir);
+    assert.ok(u1.marked_stale.includes(targetConceptId));
+    const u2 = updateProjectEiIncremental(dir);
+    assert.ok(u2.marked_stale.includes(targetConceptId), 'Stale status must persist across subsequent updates until source_refs is fixed');
+
+    // Delete order.js -> must remove order.js node & edges WITHOUT touching reorder.js edges
+    fs.rmSync(path.join(dir, 'src', 'orders', 'order.js'));
+    updateProjectEiIncremental(dir);
+    const cfg = loadConfig(dir);
+    const gAfterDel = loadGraph(dir, cfg);
+    assert.equal(gAfterDel.nodes.some((n) => n.path === 'src/orders/order.js'), false);
+    assert.equal(gAfterDel.edges.some((e) => e.from === 'SVC-SRC-ORDERS-ORDER'), false);
+    assert.equal(gAfterDel.edges.some((e) => e.from === 'SVC-SRC-ORDERS-REORDER'), true, 'Exact-path cleanup must not drop reorder.js edges');
+
+    // Full rebuild must produce identical node/edge counts as incremental state
+    const uFull = updateProjectEiIncremental(dir, { full: true });
+    assert.equal(uFull.mode, 'full');
+    assert.equal(uFull.nodes, gAfterDel.nodes.length);
+    assert.equal(uFull.edges, gAfterDel.edges.length);
+
+    // Inject dangling inferred edge -> must emit BROKEN_INFERRED_EDGE warning (not crash or hard error)
+    const edgesFile = path.join(dir, '.ei', 'graph', 'edges.jsonl');
+    fs.appendFileSync(
+      edgesFile,
+      JSON.stringify({
+        from: 'SVC-SRC-ORDERS-REORDER',
+        to: 'TBL-MISSING-GHOST',
+        type: 'READS_FROM',
+        project_id: 'PRJ-MVI',
+        knowledge_status: 'inferred',
+        evidence: 'src/orders/reorder.js',
+        confidence: 0.7,
+        updated_at: '2026-12-21',
+      }) + '\n',
+      'utf8'
+    );
+    const vWarn = validateProjectEi(dir, { checkDocs: false });
+    assert.ok(vWarn.warnings.some((w) => w.code === 'BROKEN_INFERRED_EDGE'));
+
+    // Corrupt JSONL -> must return structured INVALID_JSON_SYNTAX error without throwing
+    fs.appendFileSync(edgesFile, '{broken-json-line\n', 'utf8');
+    const vCorrupt = validateProjectEi(dir, { checkDocs: false });
+    assert.equal(vCorrupt.ok, false);
+    assert.ok(vCorrupt.errors.some((e) => e.code === 'INVALID_JSON_SYNTAX'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

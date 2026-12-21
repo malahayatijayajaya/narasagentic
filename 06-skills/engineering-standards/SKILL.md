@@ -33,15 +33,15 @@ Load only the reference needed for the active task:
 
 ---
 
-## Domain-Neutral Templates
+## Domain-Neutral Templates (Single Source of Truth: `07-templates/project-docs/`)
 
 | Document Scope | Template File |
 | :--- | :--- |
-| Product Requirements (`PRD.md`) | [templates/prd-template.md](templates/prd-template.md) |
-| Technical Requirements (`TRD.md`) | [templates/trd-template.md](templates/trd-template.md) |
-| Frontend Foundation (`UI-DESIGN-SYSTEM`, `UX-INTERACTION`, `FRONTEND-ARCH`, `CODE-DESIGN`) | [templates/foundation-frontend-templates.md](templates/foundation-frontend-templates.md) |
-| Backend Foundation (`SYSTEM-ARCH`, `DATABASE-DESIGN`, `API-DESIGN`, `CODE-DESIGN`) | [templates/foundation-backend-templates.md](templates/foundation-backend-templates.md) |
-| Shared Coding Standards (`GLOBAL-CODING-STANDARDS.md`) | [templates/global-coding-standards-template.md](templates/global-coding-standards-template.md) |
-| Planning & Governance (`02-planning/*`, `03-engineering-governance/*`) | [templates/planning-and-governance-templates.md](templates/planning-and-governance-templates.md) |
-| Module Spec, Operations & ADR (`04-specifications/*`, `05-operations/*`, `ADR`) | [templates/module-spec-and-operations-templates.md](templates/module-spec-and-operations-templates.md) |
-| Architecture Diagrams (Mermaid + SVG rules) | [templates/diagram-standards.md](templates/diagram-standards.md) |
+| Product Requirements (`PRD.md`) | [prd-template.md](../../07-templates/project-docs/prd-template.md) |
+| Technical Requirements (`TRD.md`) | [trd-template.md](../../07-templates/project-docs/trd-template.md) |
+| Frontend Foundation (`UI-DESIGN-SYSTEM`, `UX-INTERACTION`, `FRONTEND-ARCH`, `CODE-DESIGN`) | [foundation-frontend-templates.md](../../07-templates/project-docs/foundation-frontend-templates.md) |
+| Backend Foundation (`SYSTEM-ARCH`, `DATABASE-DESIGN`, `API-DESIGN`, `CODE-DESIGN`) | [foundation-backend-templates.md](../../07-templates/project-docs/foundation-backend-templates.md) |
+| Shared Coding Standards (`GLOBAL-CODING-STANDARDS.md`) | [global-coding-standards-template.md](../../07-templates/project-docs/global-coding-standards-template.md) |
+| Planning & Governance (`02-planning/*`, `03-engineering-governance/*`) | [planning-and-governance-templates.md](../../07-templates/project-docs/planning-and-governance-templates.md) |
+| Module Spec, Operations & ADR (`04-specifications/*`, `05-operations/*`, `ADR`) | [module-spec-and-operations-templates.md](../../07-templates/project-docs/module-spec-and-operations-templates.md) |
+| Architecture Diagrams (Mermaid + SVG rules) | [diagram-standards.md](../../07-templates/project-docs/diagram-standards.md) |

@@ -1,5 +1,6 @@
-# Verified Local Project Registry
-# Updated: 2026-12-15
+# Verified Local Project Registry (Single Source of Truth)
+# Updated: 2026-12-21
+# Note: INDEX.md is auto-generated from this file via `node scripts/build-indexes.mjs`.
 
 projects:
   - project_id: PRJ-001
@@ -8,12 +9,14 @@ projects:
     repository_type: git
     branch: dev
     remote: https://github.com/malahayatijayajaya/finance.git
+    track: Track 2
+    ei_enabled: false
     status: active
     stack: [TypeScript, Next.js, Express.js, Supabase, PostgreSQL, ExcelJS]
     stack_notes: Uses TypeScript (project exception to global JS/JSX preference).
     instruction_entrypoint: frontend/AGENTS.md
     documentation_entrypoint: docs/PRD.md
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-002
     name: Sistem Admin Malahayati
@@ -22,12 +25,14 @@ projects:
       - C:/projects-staging
     repository_type: git
     branch: main
+    track: Track 2
+    ei_enabled: true
     status: active
     stack: [Desktop, C#, .NET, DOCX-XML]
-    instruction_entrypoint: .agents/rules/graphify.md
+    instruction_entrypoint: AGENTS.md
     documentation_entrypoint: docs/STAGING_AND_RELEASE_GOVERNANCE.md
-    notes: Root AGENTS.md deleted in C:/projects working tree; present in C:/projects-staging.
-    last_verified: 2026-12-15
+    notes: Both C:/projects and C:/projects-staging have AGENTS.md and .ei/ initialized; C:/projects also has graphify-out/.
+    last_verified: 2026-12-21
 
   - project_id: PRJ-003
     name: Engineering Academy
@@ -35,42 +40,50 @@ projects:
     repository_type: git
     branch: main
     remote: https://github.com/malahayatijayajaya/cracked-engineer.git
+    track: Knowledge Bundle
+    ei_enabled: false
     status: active
     stack: [Markdown, Node.js, Curriculum]
     instruction_entrypoint: AGENTS.md
     documentation_entrypoint: README.md
     notes: Personal learner state resides in my-learning/ (gitignored, project-local).
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-004
     name: Project PDF
     repository_path: C:/Project PDF
     repository_type: filesystem
+    track: Pipeline
+    ei_enabled: false
     status: active
     stack: [HTML, CSS, Node.js, PowerShell, Excel]
     instruction_entrypoint: AGENTS.md
     documentation_entrypoint: POSITION-PRACTICAL-LEARNING-PACK/AGENTS.md
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-005
     name: Remotion Multi-Account Video Studio
     repository_path: C:/Remotion
     repository_type: filesystem
+    track: Pipeline
+    ei_enabled: false
     status: active
     stack: [Remotion, React, HyperFrames, FFmpeg]
     instruction_entrypoint: AGENTS.md
     documentation_entrypoint: schedule/calendar.md
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-006
     name: Jurnal Eren
     repository_path: C:/Jurnal Eren
     repository_type: filesystem
+    track: Knowledge Bundle
+    ei_enabled: false
     status: active
     stack: [Academic, Peer-Review]
     instruction_entrypoint: .agents/skills/
     documentation_entrypoint: null
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-007
     name: Computer Use for Antigravity
@@ -78,27 +91,35 @@ projects:
     repository_type: git
     branch: main
     remote: https://github.com/scyx2611/computer-use-for-antigravity.git
+    track: Track 1
+    ei_enabled: false
     status: active
     stack: [MCP, Windows-Native, Node.js]
     instruction_entrypoint: README.md
     documentation_entrypoint: docs/
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-008
     name: Aplikasi Surat Lokal
     repository_path: C:/backup/Extension/aplikasi-surat-lokal
     repository_type: filesystem
+    track: Track 0
+    ei_enabled: false
     status: legacy
+    stack: [Extension, Legacy]
     instruction_entrypoint: AGENTS.md
     documentation_entrypoint: null
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
 
   - project_id: PRJ-009
     name: Pak Abash
     repository_path: C:/backup/Pak Abash
     repository_type: git
     branch: main
+    track: Track 0
+    ei_enabled: false
     status: active
+    stack: [Excel, Local]
     instruction_entrypoint: README.md
     documentation_entrypoint: README.md
-    last_verified: 2026-12-15
+    last_verified: 2026-12-21
