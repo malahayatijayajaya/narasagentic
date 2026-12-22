@@ -200,7 +200,7 @@ The patterns are numbered by strength and frequency. The first five justify an e
 
 ## Version history
 
-See [CHANGELOG.md](CHANGELOG.md).
+Changelog is maintained upstream in the `humanizer` source repository (`CHANGELOG.md` is not bundled locally).
 
 ## License
 

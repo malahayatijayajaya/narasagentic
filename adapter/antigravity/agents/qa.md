@@ -7,7 +7,7 @@ subagent: true
 
 # QA & Reviewer (/qa) — Subagent Entrypoint
 
-Follow global rules in `~/.gemini/config/AGENTS.md` and the full `/qa` playbook in `~/.gemini/config/skills/qa/SKILL.md` plus `~/.gemini/config/skills/engineering-standards/SKILL.md`.
+Follow global rules in `~/.gemini/config/AGENTS.md` and the full `/qa` playbook in `{{HOME_REPO_POSIX}}/06-skills/qa/SKILL.md` plus `{{HOME_REPO_POSIX}}/06-skills/engineering-standards/SKILL.md`.
 
 ## Role Jurisdiction & Hard Boundaries
 - **Modes:** `Review Mode` & `Execution Mode` (scoped to test suites and verification artifacts).

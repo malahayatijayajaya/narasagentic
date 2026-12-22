@@ -218,3 +218,173 @@ test('Gap-3 (Project Onboarding): scaffold-project-context detects stack and sca
     fs.rmSync(tmpProj, { recursive: true, force: true });
   }
 });
+
+test('write-guard v2: blocks run_command secrets, project destructive git, .ei/config.json, and locked contracts', () => {
+  const secretToken = ['sk', 'abcdefghijklmnopqrstuvwxyz123456'].join('-');
+  const cmdSecret = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    cwd: os.tmpdir(),
+    toolCall: { id: 'wg2-1', name: 'run_command', args: { CommandLine: `echo ${secretToken} >> .env` } },
+  });
+  assert.equal(cmdSecret.status, 0);
+  assert.equal(JSON.parse(cmdSecret.stdout).decision, 'deny');
+
+  for (const gitCmd of ['git reset --hard HEAD~1', 'git checkout .', 'git clean -fd', 'git push --force origin main']) {
+    const res = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      cwd: os.tmpdir(),
+      toolCall: { id: 'wg2-git', name: 'run_command', args: { CommandLine: gitCmd } },
+    });
+    assert.equal(res.status, 0);
+    assert.equal(JSON.parse(res.stdout).decision, 'ask', `Expected ask for: ${gitCmd}`);
+  }
+
+  for (const rel of ['/workspace/my-app/.ei/config.json', '/workspace/my-app/.ei/baseline/snapshot.json']) {
+    const res = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'wg2-ei', name: 'edit_file', args: { Path: rel, Replacement: '{}' } },
+    });
+    assert.equal(JSON.parse(res.stdout).decision, 'ask');
+  }
+
+  const eiShell = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    cwd: '/workspace/my-app',
+    toolCall: { id: 'wg2-eish', name: 'run_command', args: { CommandLine: 'sc /workspace/my-app/.ei/ontology/finance.json "{}"' } },
+  });
+  assert.equal(JSON.parse(eiShell.stdout).decision, 'ask');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-lock-'));
+  try {
+    const lockedPath = path.join(tmpDir, 'changes', 'feat-1', 'contract.md');
+    fs.mkdirSync(path.dirname(lockedPath), { recursive: true });
+    fs.writeFileSync(lockedPath, '---\nid: SC-01\nstatus: locked\n---\n# Contract\n', 'utf8');
+    const lockRes = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'wg2-lock', name: 'edit_file', args: { Path: lockedPath, Replacement: 'tampered' } },
+    });
+    assert.equal(JSON.parse(lockRes.stdout).decision, 'ask');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('test-witness v2: rejects build-indexes w/o --check, isolates targeted tests, checks exitCode/skipped, tracks run_command edits, logs UNVERIFIED_STOP', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-tw2-'));
+  try {
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't1', name: 'edit_file', args: { Path: '/workspace/repo/02-engineering-standards/INDEX.md', Replacement: 'x' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't2', name: 'run_command', args: { CommandLine: 'node scripts/build-indexes.mjs' } },
+    });
+    const stopBuildWrite = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopBuildWrite.stdout).decision, 'continue');
+
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't3', name: 'run_command', args: { CommandLine: 'node scripts/build-indexes.mjs --check' } },
+    });
+    const stopCheckOk = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.deepEqual(JSON.parse(stopCheckOk.stdout), {});
+
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't4', name: 'edit_file', args: { Path: '/workspace/app/src/auth.ts', Replacement: 'x' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't5', name: 'edit_file', args: { Path: '/workspace/app/src/tax.ts', Replacement: 'y' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't6', name: 'run_command', args: { CommandLine: 'node --test test/auth.test.ts' } },
+    });
+    const stopTaxStillDirty = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    const stopPayload = JSON.parse(stopTaxStillDirty.stdout);
+    assert.equal(stopPayload.decision, 'continue');
+    assert.match(stopPayload.reason, /tax\.ts/);
+    assert.doesNotMatch(stopPayload.reason, /auth\.ts/);
+
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      exitCode: 1,
+      toolCall: { id: 't7', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    const stopFailedExit = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopFailedExit.stdout).decision, 'continue');
+
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      result: { stdout: 'pass 5\nfail 0\nskipped 2\n' },
+      toolCall: { id: 't8', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    const stopSkipped = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.match(JSON.parse(stopSkipped.stdout).reason, /skipped_tests/);
+
+    const bounce = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: true,
+    });
+    assert.deepEqual(JSON.parse(bounce.stdout), {});
+    const unverifiedLog = fs.readFileSync(path.join(tmpDir, 'scratch', 'unverified_stops.jsonl'), 'utf8');
+    assert.match(unverifiedLog, /tax\.ts/);
+
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't9', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't10', name: 'run_command', args: { CommandLine: 'Set-Content /workspace/app/src/calc.js "1"' } },
+    });
+    const stopShellDirty = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopShellDirty.stdout).decision, 'continue');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

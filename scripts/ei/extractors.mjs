@@ -689,7 +689,7 @@ export function ontologyAndWorkflowsToGraph(projectId, ontologyDocs, workflowDoc
     }
     for (const tr of d.transitions || []) {
       edges.push(makeEdge({ from: tr.from, to: tr.to, type: 'PRECEDES', projectId, evidence: tr.guard ? `guard: ${tr.guard}` : wf.rel, knowledgeStatus: d.knowledge_status || 'confirmed', confidence: 1.0 }));
-      edges.push(makeEdge({ from: tr.to, to: tr.from, type: 'FOLLOWED_BY', projectId, evidence: tr.guard ? `guard: ${tr.guard}` : wf.rel, knowledgeStatus: d.knowledge_status || 'confirmed', confidence: 1.0 }));
+      edges.push(makeEdge({ from: tr.from, to: tr.to, type: 'FOLLOWED_BY', projectId, evidence: tr.guard ? `guard: ${tr.guard}` : wf.rel, knowledgeStatus: d.knowledge_status || 'confirmed', confidence: 1.0 }));
     }
   }
 

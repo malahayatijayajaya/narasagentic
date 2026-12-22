@@ -1,0 +1,64 @@
+---
+name: verification-contract
+description: >-
+  Drafts immutable pre-implementation SPEC-CONTRACT acceptance criteria, maps each
+  requirement to E2-E5 evidence levels, and produces honest PASS / FAIL / INCONCLUSIVE
+  Evidence & Assurance Reports before completion or human sign-off.
+---
+
+# Verification Contract & Evidence-Based Assurance
+
+Prevents post-hoc redefinition of success and forces every completion claim to cite reproducible evidence rather than builder confidence.
+
+## 1. When to Invoke
+- **Track 0 (low-risk 1–2 file non-critical edit):** Inline 3-line contract only (`Goal / Invariant / Verify Command`) — skip `contract.md` file.
+- **Track 1 (brownfield feature/bugfix/refactor):** Create `changes/<change-id>/contract.md` (`status: locked` once human approves, before code edits).
+- **Track 2 / High-Risk (API, DB schema, migrations, money, auth/authz, Home Repo `scripts/`/`hooks/`):** Mandatory locked `contract.md` + fresh-context `verifier` subagent before sign-off.
+
+## 2. Pre-Implementation `SPEC-CONTRACT` Format
+```markdown
+---
+id: SC-<TASK-ID>
+status: draft   # change to 'locked' once user approves; write-guard gates edits while locked
+---
+# Verification Contract: <Title>
+
+- **Original Requirements (verbatim):** ...
+- **Acceptance Criteria:**
+  - `AC-1`: GIVEN ... WHEN ... THEN ... | Min Evidence: `E3` | Method: unit test
+- **Critical Constraints:** (auth, tenant isolation, ACID, backward compat, zero-assumption items)
+- **Negative Scenarios & Edge Cases:** (invalid input, boundary, concurrency, missing env, failure rollback)
+- **Explicit Non-Goals:** ...
+- **Done Conditions:** All ACs verified at required `E`-level, `0` failed, `0` unexplained skipped, re-verified after final edit.
+```
+Missing business rules stay marked `unknown` — pause and ask the human (Zero-Assumption Protocol).
+
+## 3. Non-Linear Evidence Matrix (`E0–E5`)
+
+| Level | Artifact | Valid For | **Does NOT Prove** |
+| :-: | :--- | :--- | :--- |
+| `E0` | Unsupported assertion | **Nothing** (blocked) | Correctness or execution |
+| `E1` | Code reading / review prose | Finding visible defects, style | Absence of bugs or runtime behavior |
+| `E2` | Lint / typecheck / build / `validate-memory` | Syntax, types, links, static rules | Functional correctness or UX |
+| `E3` | Executed unit / integration / contract tests | Tested scenarios & regressions | Untested edges or assertion strength |
+| `E4` | Runtime / E2E / live DB / `break-ui` capture | Integrated runtime semantics | Adversarial security or unrun paths |
+| `E5` | Fresh `verifier` + diff `mutation-check` + red→green / adversarial PoC | Test discriminative power & independence | Unstated requirements |
+
+## 4. Post-Implementation `ASSURANCE REPORT`
+Emit all sections honestly; never omit `Not Verified`:
+1. **Implemented:** files changed (`+X/-Y`, commit/diff ref).
+2. **Requirements Checked:** table (`AC-ID` → Method → `E`-level → `PASS | FAIL | INCONCLUSIVE`).
+3. **Commands Executed:** exact command, exit code, pass/fail/**skipped** counts, timestamp.
+4. **Not Verified / Missing Evidence:** explicit list (e.g., live Postgres migration not executed).
+5. **Assumptions & Residual Risks:** remaining `unknown`/`inferred` items.
+6. **Defects Found, Fixes & Re-Verification:** `DEF-XX` list and confirmation that affected checks **re-ran after the final edit**.
+7. **Verdict:** `READY FOR HUMAN APPROVAL` | `BLOCKED` | `INCONCLUSIVE`.
+
+## 5. Verdict Rules & Escalation
+- **`PASS`:** All required ACs satisfied at target `E`-level, `0` failed, `0` unexplained skipped, re-verified post-fix.
+- **`FAIL`:** Any AC violated, regression introduced, or critical mutant survived → return `DEFECT REPORT` to Builder.
+- **`INCONCLUSIVE`:** Required DB, browser, env, or runtime unavailable, or evidence stale → refuse to claim pass and escalate with missing proof list.
+- Locked `contract.md` edits require explicit human approval (enforced by `write-guard.mjs`).
+
+## Limitations
+Cannot detect requirements omitted by both the user and source specs. Human review remains essential for `unknown`s and `INCONCLUSIVE` verdicts.

@@ -59,15 +59,15 @@ Backend engineering is the craft of building the server-side systems that power 
 
 ## Related Skills
 
-- [programming-principles](../programming-principles/SKILL.md) — DDD owns bounded contexts, aggregates, domain language, repositories, and domain-modeling guidance. This skill applies those decisions at implementation seams rather than duplicating that catalog.
-- [api-design-and-evolution](../api-design-and-evolution/SKILL.md) — owns event/message contracts, delivery semantics, compatibility, and consumer-facing API decisions.
-- [migration-engineering](../migration-engineering/SKILL.md) — owns cross-system migration classification, compatibility windows, reconciliation, cutover, recovery, deprecation, and cleanup. This skill only implements service-local coexistence seams.
-- [software-architecture](../software-architecture/SKILL.md) — owns service decomposition and target-boundary strategy; backend engineering implements an approved boundary.
-- [data-engineering](../data-engineering/SKILL.md) — owns schema migration and pipeline operations; application code may expose the repository or transaction interfaces those operations use.
-- [secure-software-engineering](../secure-software-engineering/SKILL.md) — owns threat modeling, authorization, secrets, untrusted inputs, and security acceptance evidence.
-- [release-engineering](../release-engineering/SKILL.md) — owns progressive delivery, artifact promotion, release gates, and rollback mechanics.
-- [postgres](../postgres/SKILL.md) — diagnosing the PostgreSQL side of a database problem: configuration review, index and query-plan issues, vacuum/bloat, backups/PITR, replication and failover. Application-level data access patterns stay here; engine-level operations route there.
-- [supabase](../supabase/SKILL.md) — building on Supabase: migrations, RLS, Auth, Storage, and Edge Functions. To measure an agent's Supabase task competence, use its [agent evals harness reference](../supabase/references/agent-evals.md).
+- `programming-principles` (external domain topic; not bundled here) — DDD owns bounded contexts, aggregates, domain language, repositories, and domain-modeling guidance. This skill applies those decisions at implementation seams rather than duplicating that catalog.
+- `api-design-and-evolution` (external domain topic; not bundled here) — owns event/message contracts, delivery semantics, compatibility, and consumer-facing API decisions.
+- `migration-engineering` (external domain topic; not bundled here) — owns cross-system migration classification, compatibility windows, reconciliation, cutover, recovery, deprecation, and cleanup. This skill only implements service-local coexistence seams.
+- `software-architecture` (external domain topic; not bundled here) — owns service decomposition and target-boundary strategy; backend engineering implements an approved boundary.
+- `data-engineering` (external domain topic; not bundled here) — owns schema migration and pipeline operations; application code may expose the repository or transaction interfaces those operations use.
+- [claude-security](../claude-security/SKILL.md) (plus `qa-methodology/references/aisvs-verification.md`) — owns threat modeling, authorization, secrets, untrusted inputs, and security acceptance evidence.
+- `release-engineering` (external domain topic; not bundled here) — owns progressive delivery, artifact promotion, release gates, and rollback mechanics.
+- `postgres` (external domain topic; not bundled here) — diagnosing the PostgreSQL side of a database problem: configuration review, index and query-plan issues, vacuum/bloat, backups/PITR, replication and failover. Application-level data access patterns stay here; engine-level operations route there.
+- `supabase` (external domain topic; not bundled here) — building on Supabase: migrations, RLS, Auth, Storage, and Edge Functions.
 
 ## Core Principles
 
@@ -84,7 +84,7 @@ Backend engineering is the craft of building the server-side systems that power 
 ## Implementation Decision Path
 
 1. Name the bounded context, aggregate/invariant boundary, and source of truth. Use
-   [programming-principles](../programming-principles/SKILL.md) for DDD choices rather
+   `programming-principles` (external DDD catalog) for DDD choices rather
    than rebuilding its catalog here.
 2. Put transport, broker, database, clock, and vendor concerns behind ports owned by
    the application or domain-facing code. Let infrastructure implement those ports.

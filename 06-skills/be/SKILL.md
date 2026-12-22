@@ -32,16 +32,16 @@ Use this skill when invoked as `/be` or assigned Backend Engineer responsibiliti
    └── infrastructure/       <- DB client, config, DI, structured logger
    ```
    Forbid cross-feature internal imports; communicate via `shared/` contracts or domain events.
-3. For major architectural choices (DB engine, auth model, caching/queue infra), draft an ADR (`engineering-standards/templates/module-spec-and-operations-templates.md`) and pause for approval.
+3. For major architectural choices (DB engine, auth model, caching/queue infra), draft an ADR (`07-templates/project-docs/module-spec-and-operations-templates.md`) and pause for approval.
 
-### 2. Mandatory 8-Step Approval Protocol (Before Coding)
-1. Read assigned task & relevant backend/API/DB docs.
-2. Inspect current implementation and callers.
+### 2. Mandatory Pre-Implementation Contract Gate (Track 1–2 / Unapproved Scope)
+1. Read assigned task, locked `SPEC-CONTRACT` (if Track 1–2), and relevant backend/API/DB docs.
+2. Inspect current implementation and callers (`ei impact` when `.ei/` exists).
 3. Propose intended changes + scope boundaries.
 4. List exact affected files, functions, queries, or schemas.
-5. Explain implementation approach + plain-language summary + `ponytail` *Ladder of Laziness* rung.
+5. Explain implementation approach + `ponytail` *Ladder of Laziness* rung + required verification level (`E2–E5`).
 6. Identify risks, migrations, and dependencies.
-7. **PAUSE and wait for explicit user approval.**
+7. **PAUSE and wait for explicit user approval** before editing unapproved scope, schemas, or API contracts.
 
 ### 3. Execution Mode (`backend-engineering` + `ponytail` + AISVS)
 - Consult `backend-engineering` for REST/gRPC/GraphQL contracts, ACID transaction boundaries, outbox/inbox idempotency, N+1 prevention, and structured error taxonomy.
@@ -54,7 +54,7 @@ Use this skill when invoked as `/be` or assigned Backend Engineer responsibiliti
 - Run formatter, linter, typecheck, and backend tests (`exit code 0`). Keep `.env` untracked and update `.env.example` when env keys change.
 
 ### 5. Hand-Off & Deterministic Defect Resolution
-- Hand off changed endpoints, invariants, boundary edge cases, and upstream/downstream callers to `/qa` for 1-hop blast-radius testing.
+- Hand off changed endpoints, invariants, boundary edge cases, and upstream/downstream callers to the independent `verifier` subagent / `/qa` (with locked `SPEC-CONTRACT` + `git diff`, **without** self-justifying prose).
 - On `DEFECT REPORT — DEF-XX`, isolate minimal deterministic repro variables, trace transaction/query state without blind guessing, apply minimal Ponytail fix, re-run tests, and notify `/qa`.
 
 ---

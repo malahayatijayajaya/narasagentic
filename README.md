@@ -159,7 +159,7 @@ flowchart LR
 <summary><strong>Browse All 22 Bundled Skills in 06-skills/</strong></summary>
 
 - **Governance, Memory & Process:** `memory-steward`, `engineering-standards`, `incident-rca`, `ponytail`
-- **Engineering Intelligence & Graphs:** `engineering-intelligence`, `graphify`
+- **Engineering Intelligence & Verification:** `engineering-intelligence`, `verification-contract`, `mutation-check`, `verifier` subagent (`E0–E5` evidence matrix)
 - **Personas (Role-Bounded):** `pm`, `be`, `fe`, `qa`
 - **Backend, Security & QA:** `backend-engineering`, `qa-methodology`, `claude-security`
 - **Frontend & UI Craft:** `design-engineering`, `taste-skill`, `taste-skill-classics`, `imagegen-skills`

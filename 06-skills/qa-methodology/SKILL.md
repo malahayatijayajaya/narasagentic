@@ -1,47 +1,36 @@
-﻿---
+---
 name: qa-methodology
-description: "Quality assurance methodology: test strategy design, test automation patterns, regression testing, CI quality gates, test data management, and quality metrics. Grounded in practical patterns for teams that want confident shipping."
-version: 1.1.0
-author: Hermes Agent community
-license: MIT
-metadata:
-  hermes:
-    tags: [qa, testing, quality-assurance, test-automation, regression, CI, quality-gates, flaky-tests, quality-metrics]
-    related_skills: [verification-methodology, review-methodology, systematic-debugging, implementation-planning]
+description: >-
+  Quality assurance methodology: risk-based test strategy, deterministic AAA automation,
+  regression suite hygiene, quality gates, and OWASP AISVS test verification.
 ---
 
 # QA Methodology
 
-Quality assurance is the practice of making confident shipping routine. This methodology covers test strategy, automation, regression management, and quality metrics that scale with a project's complexity.
+Quality assurance designs confidence into the verification pipeline rather than bolting checks on at the end.
 
-## The QA Engineer's Domain
+## Role Boundary (Aligned With `/qa` and `verifier`)
 
-| You own | You don't own |
-|---------|--------------|
-| Test strategy: what to test, at what level, with what priority | Code review: that's the reviewer |
-| Test automation: framework selection, test harness setup, CI integration | Root cause analysis of bugs: that's the debugger |
-| Regression testing: suites that catch regressions without becoming brittle | Feature implementation: that's the developer |
-| Quality gates: CI integration, pass/fail criteria, blocking vs non-blocking | Kanban workflow design: that's the kanban strategist |
-| Test data management: fixtures, factories, synthetic data | Production monitoring: that's SRE |
-| Quality metrics: coverage analysis, defect density, MTTD/MTTR | Verdict on completion: that's the verifier |
+| Role | Owns | Does Not Own |
+| :--- | :--- | :--- |
+| **`/qa` (Test Engineer)** | Test strategy, deterministic AAA tests, regression suites, fixtures, AISVS test harnesses, UI stress checks | Production code edits, final Track 1–2 completion verdict |
+| **`verifier` (Independent)** | Fresh-context verification against locked `SPEC-CONTRACT`, `mutation-check`, `PASS / FAIL / INCONCLUSIVE` Assurance Report | Feature implementation, production code edits |
+| **Builder (`/fe` / `/be`)** | Implementation, unit tests for own code, initial checks | Sole completion authority on Track 1–2 / high-risk work |
 
 ## Reference Files
 
-| Reference | When to load |
-|-----------|-------------|
-| `references/test-strategy.md` | Designing a test strategy for a new project or feature: test levels, risk analysis, prioritization, automation targets |
-| `references/test-automation-gates-metrics.md` | Test automation framework selection, CI integration (parallel execution, sharding, flaky management), quality gate design, and quality metrics (coverage, defect density, MTTD/MTTR) |
-| `references/regression-testing.md` | Building and maintaining regression suites: selection criteria, prioritization, suite evolution, false positive management |
-| `references/aisvs-verification.md` | Verifying OWASP AISVS security controls (C2/C11 fuzzing, C7 output/XSS safety, C9/C10 sandbox bounds, C12 receipts) |
+| Reference | When to Load |
+| :--- | :--- |
+| `references/test-strategy.md` | Selecting unit / integration / E2E mix and risk-based priorities |
+| `references/test-automation-gates-metrics.md` | Workstation-matched tooling (`node:test`, `vitest`, `playwright`, `dotnet test`), quality gates, flaky management, and mutation metrics |
+| `references/regression-testing.md` | Building regression suites, change-based test selection, and safe suite hygiene |
+| `references/aisvs-verification.md` | Testable OWASP AISVS controls (C2/C11, C7, C9/C10, C12) |
 
 ## Core Principles
+- **Untested behavior is unverified behavior.** Code reading (`E1`) and passing builds (`E2`) never substitute for execution (`E3–E5`).
+- **Test behavior and invariants, not implementation internals.**
+- **Mutation over vanity coverage:** Line coverage proves execution, not assertion strength. Pair critical hunks with `mutation-check`.
+- **Flaky tests destroy trust:** Isolate nondeterminism immediately; never mask flakes with blind retries on critical paths.
 
-**If it isn't tested, it's broken.** Untested code is not working code; it's code whose failure mode hasn't been discovered yet.
-
-**Quality is a property of the process, not the artifact.** Testing at the end doesn't create quality. Quality is designed in through test strategy, automation, and gating throughout the development cycle.
-
-**Test behavior, not implementation.** Tests coupled to implementation details break on refactoring. Tests coupled to behavior survive it. Prefer testing what the system does, not how it does it.
-
-**Fast feedback wins.** A test that takes 30 seconds to run gets run more often than a test that takes 30 minutes. Invest in test speed proportional to feedback frequency.
-
-**Flaky tests are worse than no tests.** A test that fails nondeterministically trains teams to ignore failures. Fix or remove flaky tests on detection.
+## Related Skills
+- `qa`, `verification-contract`, `mutation-check`, `claude-security`, `incident-rca`

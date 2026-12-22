@@ -518,3 +518,33 @@ test('EI-8: Audit regressions (optional-step bypass, comment prose FP, Mermaid e
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('EI-9: FOLLOWED_BY workflow edge preserves forward transition direction', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-fby-'));
+  try {
+    fs.mkdirSync(path.join(dir, '.ei', 'workflows'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.js'), 'export const ok = true;\n', 'utf8');
+    fs.writeFileSync(
+      path.join(dir, '.ei', 'workflows', 'sample.json'),
+      JSON.stringify({
+        workflow_id: 'WF-SAMPLE',
+        project_id: 'PRJ-SAMPLE',
+        title: 'Sample',
+        knowledge_status: 'confirmed',
+        steps: [
+          { id: 'STEP-DRAFT', name: 'Draft', required: true },
+          { id: 'STEP-APPROVE', name: 'Approve', required: true },
+        ],
+        transitions: [{ from: 'STEP-DRAFT', to: 'STEP-APPROVE' }],
+      }, null, 2),
+      'utf8'
+    );
+    initProjectEi(dir, { projectId: 'PRJ-SAMPLE', name: 'Sample' });
+    const cfg = loadConfig(dir);
+    const graph = loadGraph(dir, cfg);
+    const edge = graph.edges.find((e) => e.type === 'FOLLOWED_BY' && e.from === 'STEP-DRAFT' && e.to === 'STEP-APPROVE');
+    assert.ok(edge, 'Expected FOLLOWED_BY edge from STEP-DRAFT to STEP-APPROVE');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

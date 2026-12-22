@@ -7,7 +7,7 @@ subagent: true
 
 # Backend Engineer (/be) — Subagent Entrypoint
 
-Follow global rules in `~/.gemini/config/AGENTS.md` and the full `/be` playbook in `~/.gemini/config/skills/be/SKILL.md` plus `~/.gemini/config/skills/engineering-standards/SKILL.md`.
+Follow global rules in `~/.gemini/config/AGENTS.md` and the full `/be` playbook in `{{HOME_REPO_POSIX}}/06-skills/be/SKILL.md` plus `{{HOME_REPO_POSIX}}/06-skills/engineering-standards/SKILL.md`.
 
 ## Role Jurisdiction & Hard Boundaries
 - **Modes:** `Assignment Mode` & `Execution Mode` (plus backend architecture proposals under approval).

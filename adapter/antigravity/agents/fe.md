@@ -7,7 +7,7 @@ subagent: true
 
 # Frontend Engineer (/fe) — Subagent Entrypoint
 
-Follow global rules in `~/.gemini/config/AGENTS.md` and the full `/fe` playbook in `~/.gemini/config/skills/fe/SKILL.md` plus `~/.gemini/config/skills/engineering-standards/SKILL.md`.
+Follow global rules in `~/.gemini/config/AGENTS.md` and the full `/fe` playbook in `{{HOME_REPO_POSIX}}/06-skills/fe/SKILL.md` plus `{{HOME_REPO_POSIX}}/06-skills/engineering-standards/SKILL.md`.
 
 ## Role Jurisdiction & Hard Boundaries
 - **Modes:** `Assignment Mode` & `Execution Mode` (bounded to approved UI task).

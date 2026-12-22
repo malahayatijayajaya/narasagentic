@@ -5,8 +5,11 @@ import os from 'node:os';
 import { parseFrontmatter } from './frontmatter.mjs';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..');
-const RULES_DIR = path.join(os.homedir(), '.gemini', 'config', 'rules');
-const ADAPTER_RULES_DIR = path.join(HOME_REPO, 'adapter', 'antigravity', 'rules');
+const USER_CFG_DIR = path.join(os.homedir(), '.gemini', 'config');
+const RULES_DIR = path.join(USER_CFG_DIR, 'rules');
+const ADAPTER_DIR = path.join(HOME_REPO, 'adapter', 'antigravity');
+const ADAPTER_RULES_DIR = path.join(ADAPTER_DIR, 'rules');
+const ADAPTER_AGENTS_FILE = path.join(ADAPTER_DIR, 'AGENTS.md');
 const RECORD_DIRS = [
   '02-engineering-standards',
   '03-knowledge-base',
@@ -21,11 +24,21 @@ const LINK_SCAN_DIRS = [
   '03-knowledge-base',
   '04-memory',
   '05-error-intelligence',
+  '06-skills',
   '09-context-engine',
   '10-evaluation',
   '11-change-management',
 ];
-const SECRET_SCAN_DIRS = ['scripts', '06-skills'];
+const SECRET_SCAN_DIRS = [
+  '00-governance',
+  '01-agent-instructions',
+  '06-skills',
+  '07-templates',
+  '09-context-engine',
+  '10-evaluation',
+  '11-change-management',
+  'scripts',
+];
 const TEXT_SCAN_EXTS = new Set(['.md', '.mjs', '.js', '.cjs', '.ts', '.tsx', '.json', '.yaml', '.yml', '.ps1', '.sh', '.py']);
 const VALID_STATUSES = new Set(['proposed', 'validated', 'deprecated', 'rejected', 'archived']);
 const VALID_TRIGGERS = new Set(['always_on', 'model_decision', 'glob', 'manual']);
@@ -115,6 +128,7 @@ function checkRulesDir(dir, errors) {
 }
 
 const errors = [];
+const warnings = [];
 const ids = new Map();
 const records = [];
 let checkedLinks = 0;
@@ -202,10 +216,39 @@ for (const relDir of SECRET_SCAN_DIRS) {
 checkRulesDir(ADAPTER_RULES_DIR, errors);
 checkRulesDir(RULES_DIR, errors);
 
+if (fs.existsSync(ADAPTER_AGENTS_FILE)) {
+  const adapterBytes = fs.statSync(ADAPTER_AGENTS_FILE).size;
+  if (adapterBytes > 24_000) {
+    errors.push(`Adapter AGENTS.md exceeds 24,000 B Antigravity cap: ${adapterBytes} B`);
+  } else if (adapterBytes > 4_096) {
+    warnings.push(`Adapter AGENTS.md exceeds lean 4,096 B target: ${adapterBytes} B`);
+  }
+}
+
+if (fs.existsSync(path.join(HOME_REPO, '06-skills', 'graphify'))) {
+  errors.push('Deprecated 06-skills/graphify directory should not exist');
+}
+
+for (const persona of ['pm', 'fe', 'be', 'qa']) {
+  const pFile = path.join(HOME_REPO, '06-skills', persona, 'SKILL.md');
+  if (!fs.existsSync(pFile)) continue;
+  const pText = fs.readFileSync(pFile, 'utf8');
+  if (/engineering-standards\/templates\//.test(pText)) {
+    errors.push(`Stale templates path in 06-skills/${persona}/SKILL.md (use 07-templates/project-docs/)`);
+  }
+  if (/~\/\.gemini\/config\/skills\//.test(pText)) {
+    errors.push(`Hardcoded ~/.gemini/config/skills/ path in 06-skills/${persona}/SKILL.md`);
+  }
+  if (/\bgraphify\b/i.test(pText)) {
+    errors.push(`Stale 'graphify' reference in 06-skills/${persona}/SKILL.md`);
+  }
+}
+
 if (errors.length > 0) {
   console.error(`VALIDATION FAILED (${errors.length} errors):`);
   for (const e of errors) console.error(` - ${e}`);
   process.exit(1);
 }
 
-console.log(`VALIDATION PASSED: ${records.length} governed records verified, ${checkedLinks} docs link-checked, 0 secret leaks, 0 broken links.`);
+for (const w of warnings) console.warn(`WARNING: ${w}`);
+console.log(`VALIDATION PASSED: ${records.length} governed records verified, ${checkedLinks} docs link-checked, ${warnings.length} warning(s), 0 secret leaks, 0 broken links.`);

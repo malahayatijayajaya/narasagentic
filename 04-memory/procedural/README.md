@@ -10,8 +10,10 @@ Reusable procedural memory is stored as executable Agent Skills under [06-skills
 | `ponytail` | Craft & Review | 7-step Ladder of Laziness & diff-scoped anti-bloat review | [06-skills/ponytail/SKILL.md](../../06-skills/ponytail/SKILL.md) |
 | `backend-engineering` | Backend | API contracts, ACID transactions, queries, backend tests | [06-skills/backend-engineering/SKILL.md](../../06-skills/backend-engineering/SKILL.md) |
 | `design-engineering` | Frontend | Motion physics, React 19/Next.js transitions, WCAG 2.2, `break-ui` | [06-skills/design-engineering/SKILL.md](../../06-skills/design-engineering/SKILL.md) |
-| `qa-methodology` | QA | Test strategy, 1-hop blast-radius, CI gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
-| `claude-security` | Security | Hunter vs Adversarial Verifier 3-gate vulnerability review | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
+| `qa-methodology` | QA | Risk-based test strategy, workstation-matched gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
+| `verification-contract` | Verification | Locked pre-impl `SPEC-CONTRACT`, `E0–E5` evidence matrix, Assurance Report | [06-skills/verification-contract/SKILL.md](../../06-skills/verification-contract/SKILL.md) |
+| `mutation-check` | Verification | Diff-scoped temp-dir mutation testing (`E5`) for critical logic/hooks | [06-skills/mutation-check/SKILL.md](../../06-skills/mutation-check/SKILL.md) |
+| `claude-security` | Security | Hunter vs Adversarial Verifier 4-gate vulnerability review (incl. PoC) | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
 | `visual-explainer` | Diagrams & Visuals | Self-contained HTML/SVG diagrams & architecture explainers (Node.js) | [06-skills/visual-explainer/SKILL.md](../../06-skills/visual-explainer/SKILL.md) |
 | `engineering-intelligence` | Semantics & RAG | Project-isolated ontology, knowledge graph, hybrid BM25+RRF+graph RAG & integrity validation (`STD-EI-001`) | [06-skills/engineering-intelligence/SKILL.md](../../06-skills/engineering-intelligence/SKILL.md) |
 | `excel` | Spreadsheets | Executive Excel reporting, storytelling charts, locale-safe number formats & Windows COM/MCP gotchas | [06-skills/excel/SKILL.md](../../06-skills/excel/SKILL.md) |

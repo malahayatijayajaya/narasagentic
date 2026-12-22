@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..', '..');
 const HOME_NORM = HOME_REPO.replace(/\\/g, '/').toLowerCase();
 const PROPOSALS_NORM = `${HOME_NORM}/11-change-management/proposals/`;
-const SECRET_PATTERNS = [
+const REPO_NAME = path.basename(HOME_REPO).toLowerCase();
+
+export const SECRET_PATTERNS = [
   /-----BEGIN [A-Z0-9 ]+ PRIVATE KEY-----/,
   /\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/,
   /\bsk-[A-Za-z0-9_-]{20,}\b/,
@@ -28,7 +31,7 @@ function decodeSafe(p) {
   return decoded;
 }
 
-function normalizePath(p) {
+export function normalizePath(p) {
   if (!p || typeof p !== 'string') return '';
   const decoded = decodeSafe(p).trim();
   if (!decoded) return '';
@@ -38,6 +41,25 @@ function normalizePath(p) {
 
 function isUnderHome(normPath) {
   return normPath === HOME_NORM || normPath.startsWith(`${HOME_NORM}/`);
+}
+
+function isProtectedProjectEiFile(normPath) {
+  return (
+    /\/\.ei\/(?:ontology|workflows)\/[^/]+\.json$/.test(normPath) ||
+    /\/\.ei\/config\.json$/.test(normPath) ||
+    /\/\.ei\/baseline\/snapshot\.json$/.test(normPath)
+  );
+}
+
+function isLockedContractFile(rawPath, normPath) {
+  if (!/\/changes\/[^/]+\/contract\.md$/.test(normPath)) return false;
+  try {
+    if (!rawPath || !fs.existsSync(rawPath)) return false;
+    const content = fs.readFileSync(rawPath, 'utf8');
+    return /^status:\s*locked\s*$/m.test(content);
+  } catch {
+    return false;
+  }
 }
 
 function isUnderProposals(normPath) {
@@ -58,21 +80,113 @@ function collectWriteText(args) {
 
 function commandTargetsHome(cmdRaw, cwdRaw) {
   const cmdLower = decodeSafe(cmdRaw).replace(/\\/g, '/').toLowerCase();
-  const repoName = path.basename(HOME_REPO).toLowerCase();
-  if (cmdLower.includes(repoName)) return true;
+  if (REPO_NAME && cmdLower.includes(REPO_NAME)) return true;
   if (cwdRaw && isUnderHome(normalizePath(cwdRaw))) return true;
   return false;
 }
 
-function isMutatingCommand(cmdRaw) {
+function commandTargetsProtectedEi(cmdRaw) {
+  const cmdLower = decodeSafe(cmdRaw).replace(/\\/g, '/').toLowerCase();
+  return /\/\.ei\/(?:ontology|workflows|baseline|config\.json)/.test(cmdLower);
+}
+
+export function isDestructiveGitCommand(cmdRaw) {
+  const cmd = decodeSafe(cmdRaw).toLowerCase();
+  return (
+    /\bgit\s+reset\s+--hard\b/.test(cmd) ||
+    /\bgit\s+checkout\s+(?:--\s+)?\.(?:\s|$|[;&|])/.test(cmd) ||
+    /\bgit\s+clean\s+-[a-z]*f/.test(cmd) ||
+    /\bgit\s+push\s+(?:--force\b|-f\b|--force-with-lease\b)/.test(cmd)
+  );
+}
+
+export function isMutatingCommand(cmdRaw) {
   const cmd = decodeSafe(cmdRaw).toLowerCase();
   const shellMutate =
-    /(?:^|[\s;|&])(?:set-content|add-content|out-file|copy-item|move-item|remove-item|new-item|rename-item|del|erase|rm|ren|mv|cp|mkdir|md|rmdir|rd)\b|(?:\s|^)>>?\s*[^\s]|\bgit\s+(?:commit|reset|checkout|clean|push|rebase|merge|cherry-pick|revert)\b/.test(cmd);
+    /(?:^|[\s;|&])(?:set-content|add-content|out-file|copy-item|move-item|remove-item|new-item|rename-item|del|erase|rm|ren|mv|cp|mkdir|md|rmdir|rd)\b|(?:^|[\s;|&])(?:sc|ac|ri|ni|mi|cpi|clc)\s+\S|[^\s=<>]>>?\s*[^\s&]|(?:\s|^)>>?\s*[^\s&]|\bgit\s+(?:commit|reset|checkout|clean|push|rebase|merge|cherry-pick|revert)\b/.test(cmd);
   const psDotnetMutate =
     /\[(?:system\.)?io\.(?:file|directory)\]::(?:write|append|create|delete|copy|move)|\b(?:writealltext|writealllines|writeallbytes|appendalltext)\b/.test(cmd);
   const inlineCodeMutate =
     /\b(?:node|python3?|pwsh|powershell)(?:\.exe)?\b[\s\S]*?(?:writefilesync|appendfilesync|writefile|appendfile|unlink(?:sync)?|rmsync|rmdir(?:sync)?|mkdir(?:sync)?|rename(?:sync)?|copyfile(?:sync)?|writealltext|writealllines|writeallbytes|appendalltext|\[(?:system\.)?io\.file\]|\[(?:system\.)?io\.directory\]|open\([^)]*['"][wax])/.test(cmd);
   return shellMutate || psDotnetMutate || inlineCodeMutate;
+}
+
+export function evaluatePreToolUse(input) {
+  const tool = input?.toolCall || {};
+  const name = tool.name || '';
+  const args = tool.args || {};
+
+  if (name === 'write_file' || name === 'edit_file') {
+    const rawPath = String(args.Path || '').trim();
+    const target = normalizePath(rawPath);
+    const body = collectWriteText(args);
+
+    for (const pat of SECRET_PATTERNS) {
+      if (pat.test(body)) {
+        return {
+          decision: 'deny',
+          reason: 'Blocked: potential secret/token pattern detected in file write.',
+        };
+      }
+    }
+
+    if (isLockedContractFile(rawPath, target)) {
+      return {
+        decision: 'ask',
+        reason: 'Locked SPEC-CONTRACT (status: locked) cannot be modified silently. Explicit human approval required to amend acceptance criteria.',
+      };
+    }
+
+    if (isProtectedProjectEiFile(target)) {
+      return {
+        decision: 'ask',
+        reason: 'Project ontology/workflow/baseline/config (.ei/) definitions require explicit human confirmation before editing.',
+      };
+    }
+
+    if (isUnderHome(target) && !isUnderProposals(target)) {
+      return {
+        decision: 'ask',
+        reason: 'Canonical Home Repository files require explicit human approval. Draft proposals in 11-change-management/proposals/ instead.',
+      };
+    }
+  }
+
+  if (name === 'run_command') {
+    const cmdLine = String(args.CommandLine || '');
+
+    for (const pat of SECRET_PATTERNS) {
+      if (pat.test(cmdLine)) {
+        return {
+          decision: 'deny',
+          reason: 'Blocked: potential secret/token literal detected in run_command.',
+        };
+      }
+    }
+
+    if (isDestructiveGitCommand(cmdLine)) {
+      return {
+        decision: 'ask',
+        reason: 'Destructive git command detected (reset --hard, checkout ., clean -f, or force push). Explicit human confirmation required in any repository.',
+      };
+    }
+
+    if (commandTargetsProtectedEi(cmdLine) && isMutatingCommand(cmdLine)) {
+      return {
+        decision: 'ask',
+        reason: 'Shell command appears to mutate protected .ei/ files; explicit human confirmation required.',
+      };
+    }
+
+    if (commandTargetsHome(cmdLine, input.cwd) && isMutatingCommand(cmdLine)) {
+      return {
+        decision: 'ask',
+        reason: `Shell command targets ${HOME_REPO}; explicit confirmation required.`,
+      };
+    }
+  }
+
+  return {};
 }
 
 function main() {
@@ -92,50 +206,14 @@ function main() {
     return;
   }
 
-  const tool = input.toolCall || {};
-  const name = tool.name || '';
-  const args = tool.args || {};
-
-  if (name === 'write_file' || name === 'edit_file') {
-    const target = normalizePath(args.Path);
-    const body = collectWriteText(args);
-
-    if (isUnderHome(target)) {
-      for (const pat of SECRET_PATTERNS) {
-        if (pat.test(body)) {
-          process.stdout.write(JSON.stringify({
-            decision: 'deny',
-            reason: 'Blocked: potential secret/token pattern detected inside Home Repository write.',
-          }));
-          return;
-        }
-      }
-      if (!isUnderProposals(target)) {
-        process.stdout.write(JSON.stringify({
-          decision: 'ask',
-          reason: 'Canonical Home Repository files require explicit human approval. Draft proposals in 11-change-management/proposals/ instead.',
-        }));
-        return;
-      }
-    }
-  }
-
-  if (name === 'run_command') {
-    const cmdLine = String(args.CommandLine || '');
-    if (commandTargetsHome(cmdLine, input.cwd) && isMutatingCommand(cmdLine)) {
-      process.stdout.write(JSON.stringify({
-        decision: 'ask',
-        reason: `Shell command targets ${HOME_REPO}; explicit confirmation required.`,
-      }));
-      return;
-    }
-  }
-
-  process.stdout.write('{}');
+  process.stdout.write(JSON.stringify(evaluatePreToolUse(input)));
 }
 
-try {
-  main();
-} catch {
-  process.stdout.write('{}');
+const isEntry = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntry) {
+  try {
+    main();
+  } catch {
+    process.stdout.write('{}');
+  }
 }

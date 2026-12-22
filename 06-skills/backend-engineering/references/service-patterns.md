@@ -41,7 +41,7 @@ back to technical layers. Keep one logical commit boundary visible in the applic
 service. For state changes that publish facts, use the focused
 [`event-driven-service-implementation.md`](event-driven-service-implementation.md)
 reference for outbox/inbox coordination, replay, and failure behavior. The existing
-DDD catalog in [`programming-principles`](../../programming-principles/SKILL.md)
+DDD catalog in `programming-principles` (external reference, not bundled in `06-skills/`)
 owns bounded-context, aggregate, repository, and domain-modeling decisions; do not
 duplicate it here.
 

@@ -1,6 +1,6 @@
 # Architecture Diagram Standards (Mermaid Markdown)
 
-Standard reference for creating architecture and workflow diagrams (`docs/04-specifications/[MODULE]/workflows/` or `docs/01-foundation/`). Write diagrams in **Mermaid Markdown** so they render natively in GitHub, VS Code, and Antigravity; generate vector `.svg` exports only when required for sharing or verification (`graphify`).
+Standard reference for creating architecture and workflow diagrams (`docs/04-specifications/[MODULE]/workflows/` or `docs/01-foundation/`). Write diagrams in **Mermaid Markdown** so they render natively in GitHub, VS Code, and Antigravity; generate vector `.svg` exports only when required for sharing or verification.
 
 ---
 
