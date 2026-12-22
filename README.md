@@ -4,13 +4,13 @@
 
 <br /><br />
 
-# NarasAgentic v2.1
+# NarasAgentic v2.2
 
-**A Filesystem-First Persistent Memory, Per-Project Engineering Intelligence Engine (Ontology · Knowledge Graph · Hybrid RAG), and Mutation-Verified Harness for AI Coding Agents**
+**A Filesystem-First Persistent Memory, Per-Project Engineering Intelligence Engine (Ontology · Knowledge Graph · Hybrid RAG), and Evidence-Verified Assurance Harness (`E0–E5`) for AI Coding Agents**
 
 <p>
   <a href="scripts/self-eval.mjs">
-    <img src="https://img.shields.io/badge/Self--Eval-18%2F18%20Tests%20%C2%B7%2010%2F10%20Mutants-15803d.svg?style=flat" alt="Self-Eval: 18/18 Tests and 10/10 Mutants" />
+    <img src="https://img.shields.io/badge/Self--Eval-21%2F21%20Tests%20%C2%B7%2013%2F13%20Mutants-15803d.svg?style=flat" alt="Self-Eval: 21/21 Tests and 13/13 Mutants" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-0d9488.svg?style=flat" alt="License: MIT" />
@@ -29,7 +29,7 @@
   <a href="#5-daily-workflow-how-to-actually-use-it"><img src="assets/tags/delivery-tracks.svg" alt="Delivery Tracks: 0, 1, 2" /></a>
   <a href="09-context-engine/retrieval-policy.md"><img src="assets/tags/context-budget.svg" alt="Context Budget <= 8,000 Tokens" /></a>
   <a href="01-agent-instructions/core/global-protocol.md"><img src="assets/tags/security.svg" alt="OWASP AISVS C5 C9 C10" /></a>
-  <a href="#8-verification--mutation-testing"><img src="assets/tags/mutation-testing.svg" alt="Mutation Eval: 10/10 Killed" /></a>
+  <a href="#8-verification--mutation-testing"><img src="assets/tags/mutation-testing.svg" alt="Mutation Eval: 13/13 Killed" /></a>
   <a href="scripts/setup.mjs"><img src="assets/tags/zero-deps.svg" alt="Runtime: Node.js Stdlib" /></a>
 </p>
 
@@ -74,15 +74,16 @@ You stay in control. Everything is readable by humans, diffable in Git, and port
 
 ### Why It's Worth Adopting (Strengths)
 
-| Dimension | Ad-Hoc Prompting | Flat Root `AGENTS.md` | **NarasAgentic v2.1** |
+| Dimension | Ad-Hoc Prompting | Flat Root `AGENTS.md` | **NarasAgentic v2.2** |
 | :--- | :---: | :---: | :---: |
-| **Cross-Project Memory (`03`–`05`)** | Lost per chat | Stuck in 1 repo | Canonical SoT + thin global adapter |
+| **Cross-Project Memory (`03`–`05`)** | Lost per chat | Stuck in 1 repo | Canonical SoT + thin global adapter (`2,689 B`) |
 | **Context Efficiency (`<= 8,000` tok/step)** | Unbounded | Monolithic preload | 4-level `INDEX.md` progressive disclosure + `ei retrieve` budget |
 | **Proportional Process (`Track 0 / 1 / 2`)** | None | Same ceremony always | Hotfix / Spec-Delta / Full SDLC |
 | **Ontology · Graph · RAG (`STD-EI-001`)** | None | None | Pure Node.js `.ei/` per repo + generated `docs/ontology/` |
 | **Human-Governed Learning** | Implicit | Manual copy-paste | `proposals/` → human approval → canonical |
-| **Runtime Guardrails & Proof** | Trust the LLM | Trust the LLM | `write-guard` + `context-monitor` + `test-witness` |
-| **Fault-Injection Verification** | None | Manual lint | `18/18` unit/hook tests + **`10/10` mutants killed** |
+| **Runtime Guardrails & Proof** | Trust the LLM | Trust the LLM | `write-guard` v2 + `context-monitor` + `test-witness` v2 |
+| **Independent Assurance (`E0–E5`)** | None | Same-context self-check | Locked `SPEC-CONTRACT` + fresh `verifier` + `mutation-check` |
+| **Fault-Injection Verification** | None | Manual lint | `21/21` unit/hook tests + **`13/13` targeted mutants killed** |
 | **Infrastructure Lock-In** | Tool-bound | Single file | Zero external deps; plain Markdown/JSONL/Git |
 
 ### Realistic Limits (What This Repo Does *Not* Do Yet)
@@ -110,14 +111,14 @@ flowchart LR
     end
 
     subgraph AD["Thin Runtime Adapter (~/.gemini/config/)"]
-        Global["AGENTS.md + 4 Personas"]
-        Hooks["Deterministic Node.js Hooks"]
+        Global["AGENTS.md (2,689 B) + 4 Personas + Verifier"]
+        Hooks["Deterministic Node.js Hooks (v2)"]
     end
 
     subgraph HR["NarasAgentic Home Repository (Canonical SoT)"]
         L1["Level 1: INDEX.md Maps"]
         L2["Level 2–4: Standards · Patterns · RCA"]
-        Skills["22 Curated Skills (06-skills/)"]
+        Skills["23 Curated Skills (06-skills/)"]
         Prop["11-change-management/proposals/"]
         Engine["scripts/ei/ + self-eval.mjs"]
     end
@@ -139,24 +140,24 @@ flowchart LR
 | Directory | Contents & Responsibility | Write Gate |
 | :--- | :--- | :--- |
 | [00-governance/](00-governance/architecture-principles.md) | Architecture principles, memory lifecycle, repository boundaries | Human approval |
-| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Track `0/1/2` triage, 8-step approval protocol, AISVS C5/C9/C10 | Human approval |
-| [02-engineering-standards/](02-engineering-standards/INDEX.md) | `6` canonical standards: Docs/Kanban, Git/`ponytail`, BE, FE, QA/AISVS, **`STD-EI-001`** | Human approval |
+| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Track `0/1/2` triage, `E0–E5` evidence rules, AISVS C5/C9/C10 | Human approval |
+| [02-engineering-standards/](02-engineering-standards/INDEX.md) | `6` canonical standards: Docs/Kanban, Git/`ponytail`, BE, FE, QA/`E0–E5`/AISVS, **`STD-EI-001`** | Human approval |
 | [03-knowledge-base/](03-knowledge-base/INDEX.md) | Cross-project architectural patterns (`PAT-*`) & ADR references | Human approval |
 | [04-memory/](04-memory/INDEX.md) | Declarative (`MEM-*`), Procedural (`06-skills/`), Episodic (`EP-*`) memory | Human approval |
 | [05-error-intelligence/](05-error-intelligence/INDEX.md) | Sanitized incidents (`INC-*`), 5-Whys lessons (`LESSON-*`), prevention rules (`PREV-*`) | Human approval |
-| [06-skills/](04-memory/procedural/README.md) | **`22` curated skills** wired globally via `skills.json` | Human approval |
+| [06-skills/](04-memory/procedural/README.md) | **`23` curated skills** wired globally via `skills.json` | Human approval |
 | [07-templates/](07-templates/incident-template.md) | Templates for incidents, lessons, RFCs, project docs, and **`5` EI JSON schemas** | Human approval |
 | [08-project-registry/](08-project-registry/INDEX.md) | Sanitized template registry (`PRJ-001`) for multi-repo routing | Local only / template |
 | [09-context-engine/](09-context-engine/retrieval-policy.md) | 7-step retrieval pipeline, 4-level progressive disclosure, `<= 8k` token ceiling | Human approval |
-| [10-evaluation/](10-evaluation/baseline-validation-report.md) | Baseline Scenario `A`–`J` validation receipts | Evidence reports |
-| [11-change-management/](11-change-management/changelog.md) | Staging `proposals/`, immutable `changelog.md` (`CHG-2026-001..006`), `archive/` | Agents draft in `proposals/` |
-| [adapter/antigravity/](adapter/antigravity/AGENTS.md) | Portable Antigravity adapter (`AGENTS.md`, `4` personas, `rules/`, `hooks.json`, `skills.json`) | Human approval |
+| [10-evaluation/](10-evaluation/baseline-validation-report.md) | Baseline & `v2.2` verification receipts | Evidence reports |
+| [11-change-management/](11-change-management/changelog.md) | Staging `proposals/`, immutable `changelog.md` (`CHG-2026-001..007`), `archive/` | Agents draft in `proposals/` |
+| [adapter/antigravity/](adapter/antigravity/AGENTS.md) | Portable Antigravity adapter (`AGENTS.md`, `4` personas + `verifier`, `3` rules, `hooks.json`, `skills.json`) | Human approval |
 | [scripts/](scripts/self-eval.mjs) | `validate-memory`, `build-indexes`, `scaffold-project-context`, `aggregate-failures`, `self-eval`, `setup`, `frontmatter` | Human approval |
 | [scripts/ei/](scripts/ei/cli.mjs) | **`9` pure Node.js modules** implementing `STD-EI-001` (init, update, retrieve, impact, path, validate, render-docs) | Human approval |
 | [scripts/hooks/](scripts/hooks/post-tool-dispatch.mjs) | **`6` zero-LLM hooks** (`session-check`, `context-monitor`, `write-guard`, `post-tool-dispatch`, `failure-collector`, `test-witness`) | Human approval |
 
 <details>
-<summary><strong>Browse All 22 Bundled Skills in 06-skills/</strong></summary>
+<summary><strong>Browse All 23 Bundled Skills in 06-skills/</strong></summary>
 
 - **Governance, Memory & Process:** `memory-steward`, `engineering-standards`, `incident-rca`, `ponytail`
 - **Engineering Intelligence & Verification:** `engineering-intelligence`, `verification-contract`, `mutation-check`, `verifier` subagent (`E0–E5` evidence matrix)
@@ -197,7 +198,7 @@ node scripts/build-indexes.mjs --check
 node scripts/self-eval.mjs
 ```
 
-Expected result: `SELF-EVALUATION SCORECARD (PASS)` with **`18/18` tests** and **`10/10` mutants killed (`100%`)**.
+Expected result: `SELF-EVALUATION SCORECARD (PASS)` with **`21/21` tests** and **`13/13` targeted mutants killed (`100%`)**.
 
 ### Step 4 — Onboard Any Existing Project
 
@@ -243,7 +244,8 @@ flowchart TD
 | **`/pm`** | Discovery, Track triage, PRDs/TRDs, Spec-Deltas, Hybrid Kanban, `ei render-docs` | **Cannot** edit app source code |
 | **`/be`** | System/DB architecture, API contracts, ACID transactions, backend tests | **Cannot** edit frontend markup/CSS |
 | **`/fe`** | Art direction, motion physics, WCAG 2.2 accessibility, UI stress checks | **Cannot** define DB schemas/server logic |
-| **`/qa`** | Test strategy, 1-hop blast-radius suites, `claude-security` audit, CI gates | **Cannot** modify production code or skip tests |
+| **`/qa`** | Test strategy, 1-hop blast-radius suites, `claude-security` (4-Gate), CI gates | **Cannot** modify production code or skip tests |
+| **`verifier`** | Independent fresh-context audit against locked `SPEC-CONTRACT`, `mutation-check`, `PASS/FAIL/INCONCLUSIVE` Assurance Report | **Read-only**; cannot edit code, tests, or contracts |
 
 ### Capturing Lessons Safely (`/learn` Loop)
 
@@ -315,33 +317,36 @@ NarasAgentic treats its own governance and hooks as testable software. `node scr
 
 ```mermaid
 flowchart LR
-    Val["validate-memory.mjs<br/>YAML · AISVS C5 · Links · Scripts Scan"] --> Idx["build-indexes.mjs --check<br/>INDEX Sync"]
-    Idx --> Unit["test-home-system + test-ei-system<br/>18/18 Unit & Hook Tests"]
-    Unit --> Mut["Fault Injection (MUT-01..10)<br/>Inject Bug -> Must Fail"]
-    Mut -->|10/10 Killed (100%)| Pass["Exit Code 0"]
+    Val["validate-memory.mjs<br/>YAML · AISVS C5 · 140 Docs Links"] --> Idx["build-indexes.mjs --check<br/>INDEX Sync"]
+    Idx --> Unit["test-home-system + test-ei-system<br/>21/21 Unit & Hook Tests"]
+    Unit --> Mut["Fault Injection (MUT-01..13)<br/>Inject Bug -> Must Fail"]
+    Mut -->|13/13 Killed (100%)| Pass["Exit Code 0"]
 ```
 
-| Verification Check | Latest Result (`v2.1`, Commit `e9e64cc`) |
+| Verification Check | Latest Result (`v2.2`, Commit `700a9a1`) |
 | :--- | :--- |
-| **Governance, Link & Secret Scan** (`validate-memory.mjs`) | **`PASS`** (`18` records, `35` docs, `0` leaks, `0` broken links) |
+| **Governance, Link & Secret Scan** (`validate-memory.mjs`) | **`PASS`** (`18` records, `140` docs, `0` warnings, `0` leaks, `0` broken links) |
 | **Index Synchronization** (`build-indexes.mjs --check`) | **`PASS`** (`3` rules, `3` incidents, `3` lessons, `2` memory) |
-| **Unit, Hook & EI Test Suite** | **`18/18 passed`** (`test-home-system.mjs` + `test-ei-system.mjs`) |
-| **Mutation Testing (Intentional Defects)** | **`10/10 killed (100%)`** |
-| **Global Adapter Footprint** | **`6,264` bytes** (cap `24,000` bytes) |
+| **Unit, Hook & EI Test Suite** | **`21/21 passed`** (`0` skipped, `test-home-system.mjs` + `test-ei-system.mjs`) |
+| **Targeted Mutation Testing (Validator, Hooks, EI)** | **`13/13 killed (100%)`** *(targeted fault injection, not exhaustive)* |
+| **Global Adapter Footprint** | **`2,689` bytes** (cap `24,000` bytes; lean target `<= 4,096` bytes) |
 
 <details>
-<summary><strong>Inspect All 10 Fault-Injection Mutants (MUT-01 .. MUT-10)</strong></summary>
+<summary><strong>Inspect All 13 Targeted Fault-Injection Mutants (MUT-01 .. MUT-13)</strong></summary>
 
-1. **`MUT-01`:** Proposal marked `status: validated` inside `11-change-management/proposals/` → caught by `validate-memory.mjs`.
-2. **`MUT-02`:** Dangling relative Markdown link inside a governed record → caught by `findBrokenRelativeLinks()`.
-3. **`MUT-03`:** Synthetic secret token written into `proposals/` → blocked (`decision: "deny"`) by `write-guard.mjs`.
-4. **`MUT-04`:** Source file edited without a subsequent verification check → `Stop` gate returns `decision: "continue"` via `test-witness.mjs`.
-5. **`MUT-05`:** Sabotaged recurrence threshold (`promoteCandidate: false`) in `aggregate-failures.mjs` → caught by `test-home-system.mjs`.
-6. **`MUT-06`:** EI `DUPLICATE_SOURCE_OF_TRUTH` check disabled → killed by `EI-5`.
-7. **`MUT-07`:** EI `WORKFLOW_BYPASS` check disabled → killed by `EI-5`.
-8. **`MUT-08`:** EI `CROSS_PROJECT_LEAK` check disabled → killed by `EI-5`.
-9. **`MUT-09`:** EI `STALE_SOURCE_DRIFT` check disabled → killed by `EI-5`.
-10. **`MUT-10`:** EI optional-step bypass exemption sabotaged → killed by `EI-8`.
+1. **`MUT-01`:** `validate-memory.mjs` rejects proposal marked `status: validated` inside `proposals/`.
+2. **`MUT-02`:** `validate-memory.mjs` detects broken relative link inside `06-skills/`.
+3. **`MUT-03`:** `write-guard.mjs` `run_command` secret scan sabotaged → killed by `write-guard v2`.
+4. **`MUT-04`:** `write-guard.mjs` project-repo destructive `git` guard sabotaged → killed by `write-guard v2`.
+5. **`MUT-05`:** `test-witness.mjs` `build-indexes --check` requirement sabotaged → killed by `test-witness v2`.
+6. **`MUT-06`:** `test-witness.mjs` targeted-test isolation sabotaged → killed by `test-witness v2`.
+7. **`MUT-07`:** `test-witness.mjs` non-zero `exitCode` detection sabotaged → killed by `test-witness v2`.
+8. **`MUT-08`:** `aggregate-failures.mjs` recurrence threshold sabotaged → killed by `aggregator` test.
+9. **`MUT-09`:** `ei/extractors.mjs` `FOLLOWED_BY` edge direction inverted → killed by `EI-9`.
+10. **`MUT-10`:** `ei/validate.mjs` `DUPLICATE_SOURCE_OF_TRUTH` check disabled → killed by `EI-5`.
+11. **`MUT-11`:** `ei/validate.mjs` `WORKFLOW_BYPASS` check disabled → killed by `EI-5`.
+12. **`MUT-12`:** `ei/validate.mjs` `CROSS_PROJECT_LEAK` check disabled → killed by `EI-5`.
+13. **`MUT-13`:** `ei/validate.mjs` optional-step bypass exemption broken → killed by `EI-8`.
 
 </details>
 
@@ -355,9 +360,9 @@ All hooks are zero-LLM Node.js scripts wired in [adapter/antigravity/hooks.json]
 | :--- | :--- | :--- |
 | `SessionStart` | [session-check.mjs](scripts/hooks/session-check.mjs) | Announces active Home Repo & progressive disclosure entrypoint |
 | `PreInvocation` | [context-monitor.mjs](scripts/hooks/context-monitor.mjs) | Checks missing `AGENTS.md` / `.agents/` / `.ei/config.json` (monorepo-aware); emits debounced context warnings with exact byte/token/step proof |
-| `PreToolUse` | [write-guard.mjs](scripts/hooks/write-guard.mjs) | Blocks secrets (`deny`) including `Edits[]` & expanded token patterns; gates canonical writes (`ask`) across path traversal & inline shell mutations |
-| `PostToolUse` | [post-tool-dispatch.mjs](scripts/hooks/post-tool-dispatch.mjs) | Single-process dispatcher running [failure-collector.mjs](scripts/hooks/failure-collector.mjs) (redacted failure log) and [test-witness.mjs](scripts/hooks/test-witness.mjs) (dirty-file tracker) |
-| `Stop` | [test-witness.mjs](scripts/hooks/test-witness.mjs) | Blocks premature completion once when modified non-artifact files lack a real anchored verification command |
+| `PreToolUse` | [write-guard.mjs](scripts/hooks/write-guard.mjs) | Blocks secrets (`deny`) on file writes **and `run_command`**; gates canonical Home writes, all-repo destructive `git`, `.ei/config.json`+`baseline`, locked `contract.md`, and inline shell mutations (`ask`) |
+| `PostToolUse` | [post-tool-dispatch.mjs](scripts/hooks/post-tool-dispatch.mjs) | Single-process dispatcher running [failure-collector.mjs](scripts/hooks/failure-collector.mjs) (redacted failure log) and [test-witness.mjs](scripts/hooks/test-witness.mjs) (file + `run_command` mutation tracker, targeted-test isolation, `exitCode`/`skipped` checks) |
+| `Stop` | [test-witness.mjs](scripts/hooks/test-witness.mjs) | Blocks premature completion once when modified non-artifact files lack a matching verification receipt (logs `unverified_stops.jsonl` on loop-safe bounce) |
 
 ---
 
@@ -377,7 +382,7 @@ GitHub parses [CITATION.cff](CITATION.cff) natively in the **"Cite this reposito
   title        = {NarasAgentic: Persistent Engineering Intelligence System for AI Coding Agents},
   year         = {2026},
   month        = dec,
-  version      = {2.1.0},
+  version      = {2.2.0},
   url          = {https://github.com/malahayatijayajaya/narasagentic},
   license      = {MIT}
 }

@@ -31,7 +31,7 @@ This skill turns security reviews into an **adversarial debate** between two spe
 │        scan-verifier            │
 │  (Adversary / Devil's Advocate) │
 │   - Read-only independent audit │
-│   - 3-Gate Refutation Challenge │
+│   - 4-Gate Refutation Challenge │
 │   - Discards False Positives    │
 └───────────────┬─────────────────┘
                 │ Verified Exploitable Findings

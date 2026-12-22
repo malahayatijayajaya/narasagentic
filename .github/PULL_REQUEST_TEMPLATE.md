@@ -7,5 +7,5 @@
 
 - [ ] `node scripts/validate-memory.mjs` passes (`exit code 0`)
 - [ ] `node scripts/build-indexes.mjs --check` passes (`exit code 0`)
-- [ ] `node scripts/self-eval.mjs` passes (`10/10` tests, `5/5` mutants killed)
+- [ ] `node scripts/self-eval.mjs` passes (`21/21` tests, `13/13` targeted mutants killed, `0` skipped)
 - [ ] Zero personal machine paths, raw tokens, or private registry entries included
