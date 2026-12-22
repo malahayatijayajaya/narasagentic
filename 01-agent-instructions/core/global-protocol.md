@@ -32,6 +32,10 @@ Before creating or modifying project or canonical Home Repo files:
 
 ---
 
+6. **EI Intake & Post-Change Sync (`STD-EI-001`):** For **`Track 2` projects (including greenfield repos where `.ei/` does not exist yet)**, initialize `<repo>/.ei/` via `ei init` at intake, map business entities/rules/workflows (`ONT-*`, `RULE-*`, `WF-*`) separately from narrative `docs/`, render `docs/ontology/` via `ei render-docs`, and pass `ei validate --strict` before milestone sign-off. When `.ei/` already exists on `Track 1–2`, run `ei validate`, `ei update`, and `ei render-docs` after changes (`Track 0`: skip `.ei/`).
+
+---
+
 ## 3. Operational Safety & AISVS Controls
 
 1. **3-Strike Circuit Breaker:** After 3 consecutive build/test/lint failures on the same root cause, stop, revert speculative edits, inspect `05-error-intelligence/INDEX.md`, and report root-cause hypotheses.
