@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="NarasAgentic — Engineering Intelligence Home">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b101b"/>
+      <stop offset="55%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="18%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="85%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="320" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#glowLeft)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#glowRight)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="15" fill="none" stroke="#334155" stroke-opacity="0.7" stroke-width="1.5"/>
+
+  <!-- Top accent bar -->
+  <rect x="0" y="0" width="1200" height="4" rx="2" fill="url(#accent)"/>
+
+  <!-- Knowledge Graph illustration (right side) -->
+  <g stroke-linecap="round">
+    <!-- Edges -->
+    <line x1="820" y1="95" x2="930" y2="68" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+    <line x1="820" y1="95" x2="915" y2="162" stroke="#6366f1" stroke-opacity="0.5" stroke-width="1.5"/>
+    <line x1="930" y1="68" x2="1045" y2="112" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.5"/>
+    <line x1="915" y1="162" x2="1045" y2="112" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <line x1="915" y1="162" x2="845" y2="238" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.5"/>
+    <line x1="915" y1="162" x2="1015" y2="235" stroke="#34d399" stroke-opacity="0.4" stroke-width="1.5"/>
+    <line x1="1045" y1="112" x2="1115" y2="195" stroke="#6366f1" stroke-opacity="0.45" stroke-width="1.5"/>
+    <line x1="1015" y1="235" x2="1115" y2="195" stroke="#34d399" stroke-opacity="0.4" stroke-width="1.5"/>
+    <line x1="845" y1="238" x2="1015" y2="235" stroke="#475569" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <line x1="930" y1="68" x2="1105" y2="62" stroke="#38bdf8" stroke-opacity="0.3" stroke-width="1.2" stroke-dasharray="3 4"/>
+
+    <!-- Nodes -->
+    <circle cx="820" cy="95" r="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+    <circle cx="930" cy="68" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+    <circle cx="1105" cy="62" r="5" fill="#38bdf8" fill-opacity="0.75"/>
+    <circle cx="915" cy="162" r="14" fill="#1e1b4b" stroke="#818cf8" stroke-width="2.8"/>
+    <circle cx="915" cy="162" r="5" fill="#c7d2fe"/>
+    <circle cx="1045" cy="112" r="9" fill="#0f172a" stroke="#6366f1" stroke-width="2.5"/>
+    <circle cx="845" cy="238" r="7" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="1015" cy="235" r="8" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="1115" cy="195" r="6" fill="#0f172a" stroke="#818cf8" stroke-width="2.2"/>
+
+    <!-- Subtle node labels -->
+    <text x="803" y="80" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">ONT-*</text>
+    <text x="945" y="64" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">RULE-*</text>
+    <text x="1060" y="108" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">WF-*</text>
+    <text x="818" y="262" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">intended</text>
+    <text x="995" y="260" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">verified</text>
+    <text x="893" y="191" fill="#c7d2fe" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">.ei/ graph</text>
+  </g>
+
+  <!-- Left typography block -->
+  <g transform="translate(68, 72)">
+    <!-- Eyebrow pill -->
+    <rect x="0" y="0" width="276" height="28" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <circle cx="16" cy="14" r="4" fill="#34d399"/>
+    <text x="29" y="18.5" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="0.6">STD-EI-001 · HOME REPO</text>
+
+    <!-- Title -->
+    <text x="0" y="88" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="54" font-weight="750" letter-spacing="-1.2">NarasAgentic</text>
+
+    <!-- Subtitle -->
+    <text x="0" y="126" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="19" font-weight="400">
+      File Structure as Agent Architecture — Ontology, Knowledge Graph,
+    </text>
+    <text x="0" y="152" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="19" font-weight="400">
+      Governance &amp; Independent Verification lintas proyek.
+    </text>
+
+    <!-- Bottom tags -->
+    <g transform="translate(0, 182)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">
+      <rect x="0" y="0" width="128" height="24" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5"/>
+      <text x="12" y="16" fill="#7dd3fc">Node.js v24 stdlib</text>
+
+      <rect x="138" y="0" width="108" height="24" rx="5" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.5"/>
+      <text x="150" y="16" fill="#c7d2fe">Dual Auditors</text>
+
+      <rect x="256" y="0" width="108" height="24" rx="5" fill="#0f172a" stroke="#34d399" stroke-opacity="0.5"/>
+      <text x="268" y="16" fill="#6ee7b7">Track 0 / 1 / 2</text>
+
+      <rect x="374" y="0" width="90" height="24" rx="5" fill="#0f172a" stroke="#f59e0b" stroke-opacity="0.5"/>
+      <text x="386" y="16" fill="#fcd34d">23 Skills</text>
+    </g>
+  </g>
+</svg>
