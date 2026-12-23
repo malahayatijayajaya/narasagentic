@@ -28,4 +28,5 @@ tags: [qa, testing, security, aisvs, verification, mutation, assurance]
 - **Builder ≠ Verifier (Track 2 / High-Risk):** Invoke the fresh-context `verifier` subagent with only the locked `SPEC-CONTRACT` + `git diff` + tests/receipts (no builder justification prose) on API/DB/money/auth/Home Repo `scripts/`/`hooks/` changes.
 - **Test Quality (`mutation-check`):** Pair changed critical logic/guardrails with diff-scoped fault injection (temp dir only; fail loudly if mutant target unmatched) and `red -> green` repro tests on bug fixes.
 - **Adversarial Security (`claude-security`):** Require 4-Gate validation (*Reachability, Impact, Defenses, Reproducible Evidence*) and AISVS C2/C5/C7/C8/C9/C10 compliance.
-- **Role Integrity:** `/qa` and `verifier` never edit production code or delete/skip failing tests to force green runs.
+- **Dual Independent Auditors:** **`verifier`** audits project diffs/releases (paired with `scripts/qa/assess-qa.mjs` adaptive sizing/risk profiling and optional `verify-<app>` + `decisions.tsv` proof trail). **`home-auditor`** audits the Home Repo factory itself (`scripts/qa/audit-home.mjs`). Neither edits production/canonical files directly.
+- **Role Integrity:** `/qa`, `verifier`, and `home-auditor` never edit production code or delete/skip failing tests to force green runs.

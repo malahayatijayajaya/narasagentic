@@ -229,18 +229,59 @@ if (fs.existsSync(path.join(HOME_REPO, '06-skills', 'graphify'))) {
   errors.push('Deprecated 06-skills/graphify directory should not exist');
 }
 
-for (const persona of ['pm', 'fe', 'be', 'qa']) {
-  const pFile = path.join(HOME_REPO, '06-skills', persona, 'SKILL.md');
-  if (!fs.existsSync(pFile)) continue;
-  const pText = fs.readFileSync(pFile, 'utf8');
-  if (/engineering-standards\/templates\//.test(pText)) {
-    errors.push(`Stale templates path in 06-skills/${persona}/SKILL.md (use 07-templates/project-docs/)`);
+for (const skillName of ['pm', 'fe', 'be', 'qa', 'verification-contract', 'mutation-check']) {
+  const sFile = path.join(HOME_REPO, '06-skills', skillName, 'SKILL.md');
+  if (!fs.existsSync(sFile)) continue;
+  const sText = fs.readFileSync(sFile, 'utf8');
+  if (/engineering-standards\/templates\//.test(sText)) {
+    errors.push(`Stale templates path in 06-skills/${skillName}/SKILL.md (use 07-templates/project-docs/)`);
   }
-  if (/~\/\.gemini\/config\/skills\//.test(pText)) {
-    errors.push(`Hardcoded ~/.gemini/config/skills/ path in 06-skills/${persona}/SKILL.md`);
+  if (/~\/\.gemini\/config\/skills\//.test(sText)) {
+    errors.push(`Hardcoded ~/.gemini/config/skills/ path in 06-skills/${skillName}/SKILL.md`);
   }
-  if (/\bgraphify\b/i.test(pText)) {
-    errors.push(`Stale 'graphify' reference in 06-skills/${persona}/SKILL.md`);
+  if (/\bgraphify\b/i.test(sText)) {
+    errors.push(`Stale 'graphify' reference in 06-skills/${skillName}/SKILL.md`);
+  }
+}
+
+const ADAPTER_AGENTS_DIR = path.join(ADAPTER_DIR, 'agents');
+if (fs.existsSync(ADAPTER_AGENTS_DIR)) {
+  for (const entry of fs.readdirSync(ADAPTER_AGENTS_DIR, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    const aFile = path.join(ADAPTER_AGENTS_DIR, entry.name);
+    const aText = fs.readFileSync(aFile, 'utf8');
+    const aMeta = parseFrontmatter(aText);
+    if (!aMeta || !aMeta.name || !aMeta.description) {
+      errors.push(`Adapter agent missing required frontmatter (name/description): ${entry.name}`);
+    }
+    if (/engineering-standards\/templates\//.test(aText)) {
+      errors.push(`Stale templates path in adapter agent ${entry.name}`);
+    }
+    if (/\bgraphify\b/i.test(aText)) {
+      errors.push(`Stale 'graphify' reference in adapter agent ${entry.name}`);
+    }
+  }
+}
+
+if (fs.existsSync(ADAPTER_AGENTS_FILE)) {
+  const adapterText = fs.readFileSync(ADAPTER_AGENTS_FILE, 'utf8');
+  if (/\b(?:no python installed|python is not installed)\b/i.test(adapterText)) {
+    errors.push('Stale runtime contradiction (no Python installed) in adapter AGENTS.md');
+  }
+}
+
+const USER_MCP_FILE = path.join(USER_CFG_DIR, 'mcp_config.json');
+if (fs.existsSync(USER_MCP_FILE)) {
+  try {
+    const mcpCfg = JSON.parse(fs.readFileSync(USER_MCP_FILE, 'utf8'));
+    for (const [srv, spec] of Object.entries(mcpCfg?.mcpServers || {})) {
+      const joined = Array.isArray(spec?.args) ? spec.args.join(' ') : '';
+      if (/@latest\b/i.test(joined)) {
+        warnings.push(`Unpinned @latest MCP server version in mcp_config.json: ${srv}`);
+      }
+    }
+  } catch {
+    warnings.push('Could not parse user mcp_config.json');
   }
 }
 

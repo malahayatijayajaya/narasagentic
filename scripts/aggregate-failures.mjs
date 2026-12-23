@@ -28,20 +28,44 @@ function normalizeSignature(cmd, err) {
   return `${cleanCmd || '<no-cmd>'} :: ${cleanErr || '<no-err>'}`;
 }
 
-function collectFailureLogs(brainDir) {
+function collectSessionLogs(brainDir, filename) {
   if (!fs.existsSync(brainDir)) return [];
   const files = [];
   for (const entry of fs.readdirSync(brainDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const candidate = path.join(brainDir, entry.name, 'scratch', 'session_failures.jsonl');
+    const candidate = path.join(brainDir, entry.name, 'scratch', filename);
     if (fs.existsSync(candidate)) files.push({ sessionId: entry.name, file: candidate });
   }
   return files;
 }
 
+function summarizeUnverifiedStops(brainDir) {
+  const files = collectSessionLogs(brainDir, 'unverified_stops.jsonl');
+  const bySession = [];
+  let totalStops = 0;
+  for (const { sessionId, file } of files) {
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean);
+    let count = 0;
+    for (const line of lines) {
+      try {
+        JSON.parse(line);
+        count++;
+      } catch {
+        // ignore corrupt line
+      }
+    }
+    if (count > 0) {
+      totalStops += count;
+      bySession.push({ sessionId, count });
+    }
+  }
+  return { totalStops, sessionsWithStops: bySession.length, bySession };
+}
+
 function main() {
   const { brainDir, threshold, json } = parseArgs(process.argv.slice(2));
-  const logs = collectFailureLogs(brainDir);
+  const logs = collectSessionLogs(brainDir, 'session_failures.jsonl');
+  const unverifiedStops = summarizeUnverifiedStops(brainDir);
   const groups = new Map();
   let totalEvents = 0;
 
@@ -85,11 +109,11 @@ function main() {
   const candidates = summary.filter((s) => s.promoteCandidate);
 
   if (json) {
-    process.stdout.write(JSON.stringify({ sessionsScanned: logs.length, totalEvents, threshold, candidates, summary }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify({ sessionsScanned: logs.length, totalEvents, threshold, unverifiedStops, candidates, summary }, null, 2) + '\n');
     return;
   }
 
-  console.log(`FAILURE AGGREGATION: ${logs.length} session log(s), ${totalEvents} event(s), ${candidates.length} recurrence candidate(s) (threshold >= ${threshold}).`);
+  console.log(`FAILURE AGGREGATION: ${logs.length} session log(s), ${totalEvents} event(s), ${candidates.length} recurrence candidate(s) (threshold >= ${threshold}), ${unverifiedStops.totalStops} unverified stop(s) across ${unverifiedStops.sessionsWithStops} session(s).`);
   for (const c of candidates) {
     console.log(` - [${c.count}x across ${c.sessionCount} session(s)] ${c.signature}`);
   }

@@ -137,6 +137,28 @@ function runMutationChecks() {
       ),
     });
 
+    // MUT-07b: Sabotage test-witness scripts/ docs-only exemption guard
+    mutants.push({
+      id: 'MUT-07b',
+      name: 'test-witness: Home scripts/ treated as docs-only',
+      killed: runSabotagedHookTest(
+        'test-witness.mjs',
+        origTw.replace("if (/\\/scripts\\//.test(norm) || CODE_EXT_RE.test(norm)) return false;", 'if (false) return false;'),
+        'Unit 2 hardening'
+      ),
+    });
+
+    // MUT-07c: Sabotage write-guard waiver/release-decision guard
+    mutants.push({
+      id: 'MUT-07c',
+      name: 'write-guard: QA waiver/release-decision guard sabotaged',
+      killed: runSabotagedHookTest(
+        'write-guard.mjs',
+        origWg.replace('if (isProtectedQaGovernanceFile(target)) {', 'if (false && isProtectedQaGovernanceFile(target)) {'),
+        'Unit 2 hardening'
+      ),
+    });
+
     // MUT-08: Sabotage aggregate-failures recurrence threshold logic
     const brokenAgg = fs
       .readFileSync(path.join(HOME, 'scripts', 'aggregate-failures.mjs'), 'utf8')
@@ -199,7 +221,16 @@ function runMutationChecks() {
 function main() {
   const valRes = runNode(path.join(HOME, 'scripts', 'validate-memory.mjs'));
   const idxRes = runNode(path.join(HOME, 'scripts', 'build-indexes.mjs'), ['--check']);
-  const testRes = spawnSync('node', ['--test', path.join(HOME, 'scripts', 'test-home-system.mjs'), path.join(HOME, 'scripts', 'test-ei-system.mjs')], { encoding: 'utf8' });
+  const testRes = spawnSync(
+    'node',
+    [
+      '--test',
+      path.join(HOME, 'scripts', 'test-home-system.mjs'),
+      path.join(HOME, 'scripts', 'test-ei-system.mjs'),
+      path.join(HOME, 'scripts', 'test-qa-system.mjs'),
+    ],
+    { encoding: 'utf8' }
+  );
   const aggRes = runNode(path.join(HOME, 'scripts', 'aggregate-failures.mjs'), ['--json']);
 
   const testPassMatch = testRes.stdout.match(/pass (\d+)/);
