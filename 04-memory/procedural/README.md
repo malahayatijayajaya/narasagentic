@@ -1,6 +1,6 @@
 # Procedural Memory Map (`04-memory/procedural`)
 
-Reusable procedural memory is stored as executable Agent Skills under [06-skills/](../../06-skills/) (23 directories) and exposed globally via `~/.gemini/config/skills.json` (single SoT — zero duplicates in `~/.gemini/config/skills/`).
+Reusable procedural memory is stored as executable Agent Skills under [06-skills/](../../06-skills/) (24 directories) and exposed globally via `~/.gemini/config/skills.json` (single SoT — zero duplicates in `~/.gemini/config/skills/`).
 
 | Skill ID | Category | Origin | Purpose | Location |
 | :--- | :--- | :---: | :--- | :--- |
@@ -17,6 +17,7 @@ Reusable procedural memory is stored as executable Agent Skills under [06-skills
 | `qa-methodology` | QA | Curated | Risk-based test strategy, workstation-matched gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
 | `verification-contract` | Verification | Internal | Locked pre-impl `SPEC-CONTRACT`, `E0–E5` evidence matrix, Assurance Report | [06-skills/verification-contract/SKILL.md](../../06-skills/verification-contract/SKILL.md) |
 | `mutation-check` | Verification | Internal | Diff-scoped temp-dir mutation testing (`E5`) for critical logic/hooks | [06-skills/mutation-check/SKILL.md](../../06-skills/mutation-check/SKILL.md) |
+| `verify-app` | Verification | Internal | Generate & run project-local `verify-<app>` E2E real-app harnesses (`E4`) | [06-skills/verify-app/SKILL.md](../../06-skills/verify-app/SKILL.md) |
 | `claude-security` | Security | Curated | Hunter vs Adversarial Verifier 4-gate vulnerability review (incl. PoC) | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
 | `visual-explainer` | Diagrams & Visuals | Curated | Self-contained HTML/SVG diagrams & architecture explainers (Node.js) | [06-skills/visual-explainer/SKILL.md](../../06-skills/visual-explainer/SKILL.md) |
 | `docx` | Documents | Curated | `.docx` creation & OOXML editing (prefer Node/ZIP XML on Windows) | [06-skills/docx/SKILL.md](../../06-skills/docx/SKILL.md) |
