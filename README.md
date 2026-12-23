@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Standard-STD--EI--001-38bdf8?style=flat-square" alt="STD-EI-001" />
   <img src="https://img.shields.io/badge/Architecture-File%20Structure%20as%20Agent-6366f1?style=flat-square" alt="File Structure as Agent Architecture" />
   <img src="https://img.shields.io/badge/Verification-Dual%20Auditors-10b981?style=flat-square" alt="Dual Auditors" />
-  <img src="https://img.shields.io/badge/Skills-23%20Canonical-f59e0b?style=flat-square" alt="23 Skills" />
+  <img src="https://img.shields.io/badge/Skills-24%20Canonical-f59e0b?style=flat-square" alt="23 Skills" />
   <img src="https://img.shields.io/badge/Security-AISVS%20C5%2FC9%2FC10-ef4444?style=flat-square" alt="AISVS C5/C9/C10" />
 </p>
 
@@ -25,7 +25,7 @@ Saat memakai AI di beberapa proyek sekaligus, masalah yang paling sering muncul 
 
 Repo ini menyelesaikan itu dengan memisahkan dua lapisan:
 
-1. **Home Repo (`narasagentic`)** menyimpan aturan kerja lintas proyek, standar, 23 skill, catatan insiden/pelajaran, daftar proyek, mesin Ontology/Knowledge Graph (`scripts/ei/`), dan penjaga otomatisnya (`scripts/hooks/`).
+1. **Home Repo (`narasagentic`)** menyimpan aturan kerja lintas proyek, standar, 24 skill, catatan insiden/pelajaran, daftar proyek, mesin Ontology/Knowledge Graph (`scripts/ei/`), dan penjaga otomatisnya (`scripts/hooks/`).
 2. **Setiap proyek** tetap menyimpan kodenya sendiri, dokumen bisnisnya sendiri (`docs/`), dan konteks terstrukturnya sendiri (`<repo>/.ei/` + `docs/ontology/` saat dibutuhkan).
 
 ### Keunggulan utama
@@ -108,7 +108,7 @@ Tidak semua proyek diperlakukan sama:
 | [03-knowledge-base/](03-knowledge-base/INDEX.md) | Pola kerja lintas proyek yang sudah tervalidasi |
 | [04-memory/](04-memory/INDEX.md) | Memori lintas sesi (deklaratif, episodik, prosedural) |
 | [05-error-intelligence/](05-error-intelligence/INDEX.md) | Catatan insiden, pelajaran, dan aturan pencegahan agar error tidak terulang |
-| [06-skills/](06-skills/memory-steward/SKILL.md) | 23 skill kanonik siap pakai (`backend-engineering`, `design-engineering`, `engineering-intelligence`, `claude-security`, `verification-contract`, `mutation-check`, `ponytail`, dll.) |
+| [06-skills/](06-skills/memory-steward/SKILL.md) | 24 skill kanonik siap pakai (`backend-engineering`, `design-engineering`, `engineering-intelligence`, `claude-security`, `verification-contract`, `mutation-check`, `verify-app`, `ponytail`, dll.) |
 | [07-templates/](07-templates/project-docs/agents-router-template.md) | Template dokumen proyek, insiden, proposal, dan konfigurasi `.ei/` |
 | [08-project-registry/](08-project-registry/INDEX.md) | Daftar proyek dan pengecualian stack (sumber utama: [projects.yaml](08-project-registry/projects.yaml)) |
 | [09-context-engine/](09-context-engine/retrieval-policy.md) | Kebijakan *progressive retrieval* (`INDEX.md` Level 1 → Level 2–4) |
