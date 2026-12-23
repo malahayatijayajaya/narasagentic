@@ -16,6 +16,12 @@
 - Project-specific `.agents/rules/*.md` or `AGENTS.md` overrides (e.g., TypeScript exception, domain rules)
 - Project-specific implementation plans, bug tickets, visual test evidence, and personal progress logs (e.g., `Engineering Academy/my-learning/`)
 
+### Shared / External Collaboration Repositories Own (`ownership: shared | external`)
+- **Host Repo Is Sovereign for Conventions:** `AGENTS.md`/`CLAUDE.md`/`CONTRIBUTING.md`, `.cursor/rules/`, `.github/CODEOWNERS`, code layout, DB schema/ORM/migrations, naming, linters, Git/PR templates, and `docs/` format belong strictly to the host team.
+- **No Unsolicited Home Repo Scaffolding:** Never auto-create `.ei/`, `docs/ontology/`, `docs/01..05/`, `changes/`, `.agents/`, `LOG.md`, `SPEC-CONTRACT.md`, or root `AGENTS.md` inside a shared/external repo.
+- **Personal Local Overlays Live Outside Team Git:** Keep personal plans, `SPEC-CONTRACT.md`, notes, and scratchpads in `~/.gemini/agent-overlays/<repo-slug>/` or inside `.git/info/exclude` (never committed, never polluting shared `.gitignore`).
+- **Home Repo Cognitive Layer Remains Active:** Universal security (`AISVS`), quality/ACID/testing principles (`E3+`), `ponytail` minimalism, and personal error intelligence stay active in guest mode.
+
 ### Antigravity Global Config (`~/.gemini/config/`) Owns
 - Platform-specific runtime wiring only: thin `AGENTS.md` bootstrapper, `rules/`, `skills.json`, `hooks.json`, `mcp_config.json`, `plugins/`, and `config.json`.
 

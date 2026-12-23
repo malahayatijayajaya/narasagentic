@@ -16,7 +16,7 @@ This skill is the single canonical source of truth for project structure, docume
 
 - **Default to lean simplicity and clean scalability.** Do not create empty folders, boilerplate docs, or premature abstractions just to match a reference tree.
 - **Grow documentation and architecture with actual project complexity.** Combine related files on small projects; split into full `01..05` folders only when module count, team size, compliance, concurrency, or operational risk justifies it.
-- **Legacy Repo Clause:** Apply these standards to **new/future projects**. When working inside an existing repository with an established `docs/` or workflow convention, follow the existing repo convention unless the user explicitly asks to migrate.
+- **Legacy & Shared / Guest Repo Mode:** Apply these standards to **`ownership: solo` new/future projects**. In existing repos with established conventions — and strictly in **`ownership: shared | external` team repos** — follow the host repo's structure, code/DB style (*Mirror Nearest Neighbor*), and docs convention without creating unsolicited `.ei/`, `docs/01..05/`, `changes/`, `LOG.md`, or `AGENTS.md` files (keep personal artifacts in `~/.gemini/agent-overlays/<repo-slug>/` or `.git/info/exclude`).
 
 ---
 

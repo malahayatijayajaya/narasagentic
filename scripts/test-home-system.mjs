@@ -581,3 +581,158 @@ test('Unit 2 hardening: scripts/ never docs-only, multi-runner weak receipts, SP
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Shared / Guest Repo Mode: resolver, nested repos, team markers, remote detection, hooks, and scaffold guard', async () => {
+  const {
+    HOME_REPO,
+    resolveWorkspaceMode,
+    getSharedWriteGuardReason,
+    commandTargetsSharedScaffold,
+    extractRemoteOwner,
+  } = await import('./hooks/workspace-mode.mjs');
+
+  assert.equal(resolveWorkspaceMode(path.join(HOME_REPO, '02-engineering-standards')).mode, 'home');
+  assert.equal(extractRemoteOwner('https://github.com/TeamOrg/app.git'), 'teamorg');
+  assert.equal(extractRemoteOwner('git@github.com:FriendUser/repo.git'), 'frienduser');
+  assert.equal(extractRemoteOwner('https://gitlab.com/group/subgroup/repo.git'), 'group');
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-shared-'));
+  try {
+    // Nested external repo inside solo container + prefix collision + fail-safe invalid ownership
+    const soloContainer = path.join(tmpRoot, 'workspace');
+    const nestedExternal = path.join(soloContainer, 'vendor-tool');
+    const siblingPrefix = path.join(tmpRoot, 'workspace-other');
+    const projects = [
+      { project_id: 'P-SOLO', repository_path: soloContainer, ownership: 'solo' },
+      { project_id: 'P-EXT', repository_path: nestedExternal, ownership: 'external' },
+      { project_id: 'P-BAD', repository_path: path.join(tmpRoot, 'bad-own'), ownership: 'invalid_val' },
+    ];
+    assert.equal(resolveWorkspaceMode(soloContainer, { projects }).mode, 'solo');
+    assert.equal(resolveWorkspaceMode(path.join(nestedExternal, 'src', 'a.js'), { projects }).mode, 'external');
+    assert.equal(resolveWorkspaceMode(siblingPrefix, { projects }).mode, 'unregistered');
+    assert.equal(resolveWorkspaceMode(path.join(tmpRoot, 'bad-own'), { projects }).mode, 'shared');
+
+    // Team markers trigger shared mode; Home-authored AGENTS.md does NOT
+    const teamRepo = path.join(tmpRoot, 'team-repo');
+    fs.mkdirSync(path.join(teamRepo, '.git'), { recursive: true });
+    fs.mkdirSync(path.join(teamRepo, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(teamRepo, 'CLAUDE.md'), '# Team rules\n', 'utf8');
+    fs.writeFileSync(path.join(teamRepo, 'package.json'), '{"name":"team-app"}', 'utf8');
+    const teamMode = resolveWorkspaceMode(path.join(teamRepo, 'src', 'index.js'));
+    assert.equal(teamMode.mode, 'shared');
+    assert.equal(teamMode.source, 'team-markers');
+
+    const foreignAgentsRepo = path.join(tmpRoot, 'foreign-agents');
+    fs.mkdirSync(foreignAgentsRepo, { recursive: true });
+    fs.writeFileSync(path.join(foreignAgentsRepo, 'AGENTS.md'), '# Teammate custom rules\n', 'utf8');
+    assert.equal(resolveWorkspaceMode(foreignAgentsRepo).mode, 'shared');
+
+    const homeAgentsRepo = path.join(tmpRoot, 'home-agents');
+    fs.mkdirSync(homeAgentsRepo, { recursive: true });
+    fs.writeFileSync(path.join(homeAgentsRepo, 'AGENTS.md'), `# Router -> ${HOME_REPO}\n`, 'utf8');
+    assert.equal(resolveWorkspaceMode(homeAgentsRepo).mode, 'unregistered');
+
+    // Foreign git origin remote triggers shared mode; solo owner remote stays unregistered
+    const foreignRemoteRepo = path.join(tmpRoot, 'foreign-remote');
+    fs.mkdirSync(path.join(foreignRemoteRepo, '.git'), { recursive: true });
+    fs.writeFileSync(path.join(foreignRemoteRepo, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/other-org/shared-app.git\n', 'utf8');
+    assert.equal(resolveWorkspaceMode(foreignRemoteRepo, { soloOwners: ['my-solo-org'] }).mode, 'shared');
+
+    const soloRemoteRepo = path.join(tmpRoot, 'solo-remote');
+    fs.mkdirSync(path.join(soloRemoteRepo, '.git'), { recursive: true });
+    fs.writeFileSync(path.join(soloRemoteRepo, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/my-solo-org/my-app.git\n', 'utf8');
+    assert.equal(resolveWorkspaceMode(soloRemoteRepo, { soloOwners: ['my-solo-org'] }).mode, 'unregistered');
+
+    // session-check detects shared on primary & secondary workspace root
+    const sessShared = runNode('scripts/hooks/session-check.mjs', {
+      hookEventName: 'SessionStart',
+      cwd: os.tmpdir(),
+      workspacePaths: [os.tmpdir(), teamRepo],
+    });
+    assert.match(JSON.parse(sessShared.stdout).injectSteps[0].systemMessage.systemMessage, /\[Shared Repo Mode: shared via team-markers/);
+
+    // context-monitor suppresses router/EI nags on shared repos
+    const artShared = path.join(tmpRoot, 'art');
+    const ctxShared = runNode('scripts/hooks/context-monitor.mjs', {
+      hookEventName: 'PreInvocation',
+      conversationId: 'conv-shared-pub',
+      invocationNum: 0,
+      initialNumSteps: 1,
+      cwd: teamRepo,
+      artifactDirectoryPath: artShared,
+    });
+    const ctxMsg = JSON.parse(ctxShared.stdout).injectSteps[0].systemMessage.systemMessage;
+    assert.match(ctxMsg, /\[Shared Repo Mode Active\]/);
+    assert.doesNotMatch(ctxMsg, /Workspace Router Missing/);
+    assert.doesNotMatch(ctxMsg, /EI Knowledge Missing/);
+
+    // write-guard gates foreign scaffolds, governance, .gitignore, traversal, relative paths, and mutating shell commands
+    for (const blocked of [
+      path.join(teamRepo, '.ei', 'config.json'),
+      path.join(teamRepo, 'docs', 'ontology', 'README.md'),
+      path.join(teamRepo, 'docs', '01-foundation', 'PRD.md'),
+      path.join(teamRepo, 'changes', 'feat-1', 'proposal.md'),
+      path.join(teamRepo, '.agents', 'rules', 'local.md'),
+      path.join(teamRepo, 'LOG.md'),
+      path.join(teamRepo, 'SPEC-CONTRACT.md'),
+      path.join(teamRepo, 'AGENTS.md'),
+      path.join(teamRepo, 'CLAUDE.md'),
+      path.join(teamRepo, '.gitignore'),
+      path.join(teamRepo, 'src', '..', '.ei', 'ontology', 'a.json'),
+    ]) {
+      const wg = runNode('scripts/hooks/write-guard.mjs', {
+        hookEventName: 'PreToolUse',
+        toolCall: { id: 'wg-sh', name: 'write_file', args: { Path: blocked, Content: 'x' } },
+      });
+      assert.equal(JSON.parse(wg.stdout).decision, 'ask', `Expected ask for shared path: ${blocked}`);
+    }
+
+    const relWrite = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      cwd: teamRepo,
+      toolCall: { id: 'wg-rel', name: 'write_file', args: { Path: '.gitignore', Content: '.ei/' } },
+    });
+    assert.equal(JSON.parse(relWrite.stdout).decision, 'ask');
+
+    const normalEdit = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'wg-ok', name: 'edit_file', args: { Path: path.join(teamRepo, 'src', 'app.js'), Replacement: 'const a = 1;' } },
+    });
+    assert.deepEqual(JSON.parse(normalEdit.stdout), {});
+
+    for (const badCmd of [
+      'mkdir docs/ontology',
+      'Set-Content .gitignore ".agents/"',
+      'Add-Content CONTRIBUTING.md "x"',
+      'Set-Content contract.md "x"',
+      'mkdir changes',
+      'node scripts/ei/cli.mjs init --project .',
+    ]) {
+      const rBad = runNode('scripts/hooks/write-guard.mjs', {
+        hookEventName: 'PreToolUse',
+        cwd: teamRepo,
+        toolCall: { id: 'wg-cmd', name: 'run_command', args: { CommandLine: badCmd } },
+      });
+      assert.equal(JSON.parse(rBad.stdout).decision, 'ask', `Expected ask for command: ${badCmd}`);
+    }
+
+    const eqProjCmd = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'wg-eq', name: 'run_command', args: { CommandLine: `node scripts/ei/cli.mjs init --project="${teamRepo}"` } },
+    });
+    assert.equal(JSON.parse(eqProjCmd.stdout).decision, 'ask');
+
+    assert.ok(commandTargetsSharedScaffold('node scripts/ei/cli.mjs init --project .'));
+    assert.equal(getSharedWriteGuardReason(path.join(teamRepo, 'src', 'index.js'), teamMode), null);
+
+    // scaffold-project-context refuses shared repo unless --allow-shared
+    const scRefused = spawnSync('node', [path.join(HOME_REPO, 'scripts', 'scaffold-project-context.mjs'), '--project', teamRepo, '--apply'], {
+      encoding: 'utf8',
+    });
+    assert.equal(scRefused.status, 3);
+    assert.match(scRefused.stderr, /REFUSED:/);
+    assert.equal(fs.existsSync(path.join(teamRepo, 'AGENTS.md')), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

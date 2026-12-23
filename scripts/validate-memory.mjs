@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { parseFrontmatter } from './frontmatter.mjs';
+import { VALID_OWNERSHIPS, parseProjectsYaml } from './hooks/workspace-mode.mjs';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..');
 const USER_CFG_DIR = path.join(os.homedir(), '.gemini', 'config');
@@ -196,6 +197,18 @@ for (const relDir of LINK_SCAN_DIRS) {
     const broken = findBrokenRelativeLinks(file, text);
     checkedLinks += 1;
     errors.push(...broken);
+  }
+}
+
+const registryPath = path.join(HOME_REPO, '08-project-registry', 'projects.yaml');
+if (fs.existsSync(registryPath)) {
+  const regProjects = parseProjectsYaml(fs.readFileSync(registryPath, 'utf8'));
+  for (const p of regProjects) {
+    if (!p.ownership) {
+      warnings.push(`Registry project ${p.project_id || '(unknown)'} missing 'ownership' field (solo|shared|external)`);
+    } else if (!VALID_OWNERSHIPS.has(String(p.ownership).toLowerCase())) {
+      errors.push(`Invalid ownership '${p.ownership}' in 08-project-registry/projects.yaml for ${p.project_id || '(unknown)'}`);
+    }
   }
 }
 

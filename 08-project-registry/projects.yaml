@@ -7,6 +7,7 @@ projects:
     repository_path: /workspace/example-web-app
     repository_type: git
     branch: main
+    ownership: solo
     status: template
     stack: [Next.js, React, Express.js, PostgreSQL]
     instruction_entrypoint: AGENTS.md

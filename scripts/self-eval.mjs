@@ -26,6 +26,8 @@ function runMutationChecks() {
     fs.mkdirSync(path.join(mutRepo, '04-memory'), { recursive: true });
     fs.mkdirSync(path.join(mutRepo, '06-skills', 'demo'), { recursive: true });
     fs.copyFileSync(path.join(HOME, 'scripts', 'frontmatter.mjs'), path.join(tmpDir, 'frontmatter.mjs'));
+    fs.mkdirSync(path.join(tmpDir, 'hooks'), { recursive: true });
+    fs.copyFileSync(path.join(HOME, 'scripts', 'hooks', 'workspace-mode.mjs'), path.join(tmpDir, 'hooks', 'workspace-mode.mjs'));
     const patchedValidator = path.join(tmpDir, 'val-mut.mjs');
     fs.writeFileSync(
       patchedValidator,
@@ -65,6 +67,7 @@ function runMutationChecks() {
     const origTw = fs.readFileSync(path.join(HOME, 'scripts', 'hooks', 'test-witness.mjs'), 'utf8');
     const origFc = fs.readFileSync(path.join(HOME, 'scripts', 'hooks', 'failure-collector.mjs'), 'utf8');
     const origDisp = fs.readFileSync(path.join(HOME, 'scripts', 'hooks', 'post-tool-dispatch.mjs'), 'utf8');
+    const origWm = fs.readFileSync(path.join(HOME, 'scripts', 'hooks', 'workspace-mode.mjs'), 'utf8');
     const origHomeTest = fs.readFileSync(path.join(HOME, 'scripts', 'test-home-system.mjs'), 'utf8');
 
     const runSabotagedHookTest = (sabotageFile, mutatedSrc, testPattern) => {
@@ -74,12 +77,13 @@ function runMutationChecks() {
       fs.writeFileSync(path.join(mDir, 'scripts', 'hooks', 'test-witness.mjs'), sabotageFile === 'test-witness.mjs' ? mutatedSrc : origTw);
       fs.writeFileSync(path.join(mDir, 'scripts', 'hooks', 'failure-collector.mjs'), origFc);
       fs.writeFileSync(path.join(mDir, 'scripts', 'hooks', 'post-tool-dispatch.mjs'), origDisp);
+      fs.writeFileSync(path.join(mDir, 'scripts', 'hooks', 'workspace-mode.mjs'), sabotageFile === 'workspace-mode.mjs' ? mutatedSrc : origWm);
       const patchedTest = origHomeTest
         .replace(/^const HOME = .*$/m, `const HOME = ${JSON.stringify(mDir)};`);
-      const tFile = path.join(mDir, 'test-home.mjs');
+      const tFile = path.join(mDir, 'scripts', 'test-home.mjs');
       fs.writeFileSync(tFile, patchedTest);
       const r = spawnSync('node', ['--test', `--test-name-pattern=${testPattern}`, tFile], { encoding: 'utf8' });
-      return r.status !== 0;
+      return r.status !== 0 && !/ERR_MODULE_NOT_FOUND/.test(`${r.stdout}\n${r.stderr}`);
     };
 
     // MUT-03: Sabotage write-guard run_command secret scanning

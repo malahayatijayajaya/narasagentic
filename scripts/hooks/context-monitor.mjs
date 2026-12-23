@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { HOME_NORM, HOME_REPO, isSameOrSubpath, isSharedMode, normalizePath, resolveWorkspaceMode } from './workspace-mode.mjs';
 
-const HOME_REPO = path.resolve(import.meta.dirname, '..', '..');
-const HOME_NORM = HOME_REPO.replace(/\\/g, '/').toLowerCase();
 const SCAFFOLD_SCRIPT = path.join(HOME_REPO, 'scripts', 'scaffold-project-context.mjs').replace(/\\/g, '/');
 const EI_CLI_SCRIPT = path.join(HOME_REPO, 'scripts', 'ei', 'cli.mjs').replace(/\\/g, '/');
 const DEFAULT_WARN_BYTES = Number(process.env.HOME_CTX_WARN_BYTES || 320_000);
@@ -94,25 +93,32 @@ function main() {
   // 1. Check project context router once per conversation on first invocation
   if (invocationNum === 0 && !convState.checkedRouter && cwd) {
     convState.checkedRouter = true;
-    const cwdNorm = norm(cwd);
+    const cwdNorm = normalizePath(cwd);
     const isRealProject =
       cwdNorm &&
-      !cwdNorm.startsWith(HOME_NORM) &&
+      !isSameOrSubpath(cwdNorm, HOME_NORM) &&
       !cwdNorm.endsWith('/.gemini/antigravity/scratch') &&
       !isContainerRoot(cwd);
     if (isRealProject && fs.existsSync(cwd)) {
-      const hasAgents = fs.existsSync(path.join(cwd, 'AGENTS.md'));
-      const hasDotAgents = fs.existsSync(path.join(cwd, '.agents'));
-      if (!hasAgents && !hasDotAgents) {
+      const modeInfo = resolveWorkspaceMode(cwd);
+      if (isSharedMode(modeInfo)) {
         notices.push(
-          `[Workspace Router Missing] '${cwd}' has no AGENTS.md or .agents/. Triage Track 0/1/2; for Track 1-2 projects you may run 'node ${SCAFFOLD_SCRIPT} --project "${cwd}" --apply' (with user approval if Track 2).`
+          `[Shared Repo Mode Active] '${cwd}' detected as '${modeInfo.mode}' (${modeInfo.source}). Follow host repo conventions & Mirror Nearest Neighbor; do NOT scaffold .ei/, docs/01..05, AGENTS.md, SPEC-CONTRACT, LOG.md, or changes/ inside the shared repo.`
         );
-      }
-      const hasEi = fs.existsSync(path.join(cwd, '.ei', 'config.json'));
-      if (isSoftwareRepo(cwd) && !hasEi) {
-        notices.push(
-          `[EI Knowledge Missing] Software repo '${cwd}' has no .ei/config.json. For Track 1-2 feature/audit work, run 'node ${EI_CLI_SCRIPT} init --project "${cwd}"' to map ontology, graph & human docs/ontology/.`
-        );
+      } else {
+        const hasAgents = fs.existsSync(path.join(cwd, 'AGENTS.md'));
+        const hasDotAgents = fs.existsSync(path.join(cwd, '.agents'));
+        if (!hasAgents && !hasDotAgents) {
+          notices.push(
+            `[Workspace Router Missing] '${cwd}' has no AGENTS.md or .agents/. Triage Track 0/1/2; for Track 1-2 projects you may run 'node ${SCAFFOLD_SCRIPT} --project "${cwd}" --apply' (with user approval if Track 2).`
+          );
+        }
+        const hasEi = fs.existsSync(path.join(cwd, '.ei', 'config.json'));
+        if (isSoftwareRepo(cwd) && !hasEi) {
+          notices.push(
+            `[EI Knowledge Missing] Software repo '${cwd}' has no .ei/config.json. For Track 1-2 feature/audit work, run 'node ${EI_CLI_SCRIPT} init --project "${cwd}"' to map ontology, graph & human docs/ontology/.`
+          );
+        }
       }
     }
   }

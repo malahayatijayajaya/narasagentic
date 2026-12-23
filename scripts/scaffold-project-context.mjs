@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { isSharedMode, resolveWorkspaceMode } from './hooks/workspace-mode.mjs';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..');
 
 function parseArgs(argv) {
   let projectDir = '';
   let apply = false;
+  let allowShared = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--project' && argv[i + 1]) projectDir = argv[++i];
     else if (argv[i] === '--apply') apply = true;
+    else if (argv[i] === '--allow-shared') allowShared = true;
   }
-  return { projectDir, apply };
+  return { projectDir, apply, allowShared };
 }
 
 function detectProjectProfile(dir) {
@@ -60,10 +63,17 @@ function buildRouterMarkdown(profile) {
 }
 
 function main() {
-  const { projectDir, apply } = parseArgs(process.argv.slice(2));
+  const { projectDir, apply, allowShared } = parseArgs(process.argv.slice(2));
   if (!projectDir || !fs.existsSync(projectDir)) {
-    console.error('Usage: node scaffold-project-context.mjs --project <dir> [--apply]');
+    console.error('Usage: node scaffold-project-context.mjs --project <dir> [--apply] [--allow-shared]');
     process.exit(1);
+  }
+  const modeInfo = resolveWorkspaceMode(projectDir);
+  if (isSharedMode(modeInfo) && !allowShared) {
+    console.error(
+      `REFUSED: '${projectDir}' is a '${modeInfo.mode}' repo (${modeInfo.source}). Do not scaffold Home Repo AGENTS.md inside shared repos; keep personal overlays in ~/.gemini/agent-overlays/<repo>/ or .git/info/exclude (or pass --allow-shared with team approval).`
+    );
+    process.exit(3);
   }
   const agentsPath = path.join(projectDir, 'AGENTS.md');
   const dotAgentsDir = path.join(projectDir, '.agents');

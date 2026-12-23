@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { commandTargetsRegisteredSharedRoot, commandTargetsSharedScaffold, getSharedWriteGuardReason, isSharedMode, resolveWorkspaceMode } from './workspace-mode.mjs';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..', '..');
 const HOME_NORM = HOME_REPO.replace(/\\/g, '/').toLowerCase();
@@ -181,6 +182,15 @@ export function evaluatePreToolUse(input) {
         reason: 'Canonical Home Repository files require explicit human approval. Draft proposals in 11-change-management/proposals/ instead.',
       };
     }
+
+    const modeInfo = resolveWorkspaceMode(rawPath, { baseDir: input.cwd });
+    const sharedReason = getSharedWriteGuardReason(rawPath, modeInfo, input.cwd);
+    if (sharedReason) {
+      return {
+        decision: 'ask',
+        reason: sharedReason,
+      };
+    }
   }
 
   if (name === 'run_command') {
@@ -228,6 +238,42 @@ export function evaluatePreToolUse(input) {
         decision: 'ask',
         reason: `Shell command targets ${HOME_REPO}; explicit confirmation required.`,
       };
+    }
+
+    const hit = commandTargetsSharedScaffold(cmdLine);
+    const isScaffoldCli = hit === 'ei init' || hit === 'scaffold-project-context.mjs --apply';
+    const isMut = isMutatingCommand(cmdLine);
+    if (hit && (isScaffoldCli || isMut)) {
+      if (input.cwd) {
+        const cwdMode = resolveWorkspaceMode(input.cwd);
+        if (isSharedMode(cwdMode)) {
+          return {
+            decision: 'ask',
+            reason: `Shared/external repo (${cwdMode.mode}): shell command appears to mutate '${hit}'. Use a local overlay or get explicit human approval.`,
+          };
+        }
+      }
+      const crossShared = commandTargetsRegisteredSharedRoot(cmdLine);
+      if (crossShared) {
+        return {
+          decision: 'ask',
+          reason: `Shared/external repo (${crossShared.mode}): shell command targets '${hit}' inside '${crossShared.projectRoot}'. Use a local overlay or get explicit human approval.`,
+        };
+      }
+      if (isScaffoldCli) {
+        const projMatch = decodeSafe(cmdLine).match(/--project(?:\s+|=)(?:"([^"]+)"|'([^']+)'|([^\s;|&]+))/i);
+        const targetProj = projMatch ? (projMatch[1] || projMatch[2] || projMatch[3]) : '';
+        if (targetProj) {
+          const absProj = /^[a-zA-Z]:/.test(targetProj) ? targetProj : path.resolve(input.cwd || process.cwd(), targetProj);
+          const targetMode = resolveWorkspaceMode(absProj, { baseDir: input.cwd });
+          if (isSharedMode(targetMode)) {
+            return {
+              decision: 'ask',
+              reason: `Shared/external repo (${targetMode.mode}): '${hit}' targets '${absProj}'. Use a local overlay or get explicit human approval.`,
+            };
+          }
+        }
+      }
     }
   }
 

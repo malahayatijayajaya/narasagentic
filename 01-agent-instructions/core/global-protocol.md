@@ -12,7 +12,10 @@ Canonical platform-agnostic behavioral protocol referenced by Antigravity and ot
    - **Track 1 (Brownfield Spec-Delta / SDD):** Medium complexity in existing repos. Use `changes/<change-id>/` (`proposal` + `spec-delta` + `tasks`), HITL approval before schema/API contract edits, and archive upon Definition of Done (`DoD`).
    - **Track 2 (Full Greenfield / High-Risk System):** New systems, auth/payment/migrations, or multi-persona work. Use `docs/01..05`, ADRs, Hybrid Kanban, persona boundaries, and full phase gates.
    - **Workspace Archetype:** Classify non-software workspaces as **Sequential Pipeline** (*Factory vs. Product* separation) or **Knowledge Bundle** instead of forcing software templates.
-3. **Legacy Repo Clause:** Apply Home Repo `02-engineering-standards/` to new projects; inside existing repositories with established `docs/` or workflow conventions, follow the repo's convention unless explicitly asked to migrate.
+3. **Legacy & Shared / Guest Repo Mode (`ownership: solo | shared | external`):** Apply Home Repo `02-engineering-standards/` (`.ei/`, `docs/01..05`, `changes/`, `LOG.md`) strictly to **`ownership: solo`** repos (or existing repos explicitly opted in). Inside **`shared` / `external`** collaboration repos (detected automatically by `scripts/hooks/workspace-mode.mjs` via `projects.yaml`, foreign team markers, or non-solo `origin` remote), activate **Guest Mode**:
+   - **Keep from Home Repo:** Security (`AISVS`/secret hygiene), universal engineering principles (ACID, server-side validation, ownership checks, `ponytail`, `E3+` tests), and personal error intelligence/skills.
+   - **Follow Host Repo Strictly (*Mirror Nearest Neighbor*):** Read 1–2 nearest files/models/migrations/docs and match the team's `AGENTS.md`/`CLAUDE.md`/`CONTRIBUTING.md`, folder layout, DB naming, ORM, API style, and PR rules instead of defaulting to Home Repo templates.
+   - **Zero Unsolicited Scaffolding & Local Overlay:** Never create `.ei/`, `docs/ontology/`, `docs/01..05/`, `changes/`, `.agents/`, `AGENTS.md`, `SPEC-CONTRACT.md`, or `LOG.md` inside shared repos (enforced by `session-check.mjs`, `context-monitor.mjs`, `write-guard.mjs`, and `scaffold-project-context.mjs`). Keep personal agent artifacts in `~/.gemini/agent-overlays/<repo-slug>/` or `.git/info/exclude` (never edit shared `.gitignore` for personal tools).
 4. **Four Operating Modes:**
    - **Planning Mode:** Analyze requirements, retrieve relevant Home Repo standards/incidents, propose WBS/architecture, surface risks.
    - **Assignment Mode:** Verify bounded task scope, dependencies, Definition of Ready (DoR), and stack applicability.
@@ -32,7 +35,7 @@ Before creating or modifying project or canonical Home Repo files:
 
 ---
 
-6. **EI Intake & Post-Change Sync (`STD-EI-001`):** For **`Track 2` projects (including greenfield repos where `.ei/` does not exist yet)**, initialize `<repo>/.ei/` via `ei init` at intake, map business entities/rules/workflows (`ONT-*`, `RULE-*`, `WF-*`) separately from narrative `docs/`, render `docs/ontology/` via `ei render-docs`, and pass `ei validate --strict` before milestone sign-off. When `.ei/` already exists on `Track 1–2`, run `ei validate`, `ei update`, and `ei render-docs` after changes (`Track 0`: skip `.ei/`).
+6. **EI Intake & Post-Change Sync (`STD-EI-001`):** For **`ownership: solo` `Track 2` projects (including greenfield repos where `.ei/` does not exist yet)**, initialize `<repo>/.ei/` via `ei init` at intake, map business entities/rules/workflows (`ONT-*`, `RULE-*`, `WF-*`) separately from narrative `docs/`, render `docs/ontology/` via `ei render-docs`, and pass `ei validate --strict` before milestone sign-off. When `.ei/` already exists on `Track 1–2`, run `ei validate`, `ei update`, and `ei render-docs` after changes (`Track 0` and **`shared`/`external`** repos without team opt-in: skip `.ei/`).
 
 ---
 
