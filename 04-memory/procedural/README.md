@@ -18,4 +18,11 @@ Reusable procedural memory is stored as executable Agent Skills under [06-skills
 | `engineering-intelligence` | Semantics & RAG | Project-isolated ontology, knowledge graph, hybrid BM25+RRF+graph RAG & integrity validation (`STD-EI-001`) | [06-skills/engineering-intelligence/SKILL.md](../../06-skills/engineering-intelligence/SKILL.md) |
 | `excel` | Spreadsheets | Executive Excel reporting, storytelling charts, locale-safe number formats & Windows COM/MCP gotchas | [06-skills/excel/SKILL.md](../../06-skills/excel/SKILL.md) |
 | `docx` | Documents | `.docx` creation & OOXML editing via Node `docx` / ZIP XML (skip Python helpers on Windows) | [06-skills/docx/SKILL.md](../../06-skills/docx/SKILL.md) |
+| `taste-skill` | UI Art Direction | Anti-slop web/app art direction, palettes, type, browser critique loop | [06-skills/taste-skill/SKILL.md](../../06-skills/taste-skill/SKILL.md) |
+| `taste-skill-classics` | UI Art Direction | Alternative/archived style presets (minimalist, brutalist, soft, v1) | [06-skills/taste-skill-classics/SKILL.md](../../06-skills/taste-skill-classics/SKILL.md) |
+| `imagegen-skills` | Visual Assets | Brandkit, image-to-code, and web/mobile visual generation workflows | [06-skills/imagegen-skills/SKILL.md](../../06-skills/imagegen-skills/SKILL.md) |
+| `humanizer` | Writing | Remove AI writing tells while preserving meaning | [06-skills/humanizer/SKILL.md](../../06-skills/humanizer/SKILL.md) |
+| `i-have-adhd` | Writing | Zero-filler formatting, capped lists, single next step | [06-skills/i-have-adhd/SKILL.md](../../06-skills/i-have-adhd/SKILL.md) |
 | `pm` / `fe` / `be` / `qa` | Personas | Role-bounded execution playbooks | [06-skills/pm/SKILL.md](../../06-skills/pm/SKILL.md) |
+
+> **Dual Auditors (`adapter/antigravity/agents/`):** `verifier.md` (Project Auditor/Verifier, backed by `scripts/qa/assess-qa.mjs`) and `home-auditor.md` (Home Repo Auditor/Verifier, backed by `scripts/qa/audit-home.mjs`).

@@ -52,14 +52,33 @@ function isProtectedProjectEiFile(normPath) {
 }
 
 function isLockedContractFile(rawPath, normPath) {
-  if (!/\/changes\/[^/]+\/contract\.md$/.test(normPath)) return false;
+  if (!/(?:^|\/)(?:spec-)?contract\.md$/.test(normPath)) return false;
   try {
     if (!rawPath || !fs.existsSync(rawPath)) return false;
     const content = fs.readFileSync(rawPath, 'utf8');
-    return /^status:\s*locked\s*$/m.test(content);
+    const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    if (!fmMatch) return false;
+    return /^status:\s*locked\s*$/im.test(fmMatch[1]);
   } catch {
     return false;
   }
+}
+
+function isProtectedQaGovernanceFile(normPath) {
+  return /\/\.qa\/waivers\/.+\.json$/.test(normPath) || /(?:^|\/)release-decision\.json$/.test(normPath);
+}
+
+function commandTargetsLockedContract(cmdRaw, cwdRaw) {
+  const cmdDecoded = decodeSafe(cmdRaw);
+  const matches = cmdDecoded.matchAll(/(?:^|[\s'"`=])([^\s'"`;|&]*(?:spec-)?contract\.md)(?=$|[\s'"`;|&])/gi);
+  for (const m of matches) {
+    const candidate = m[1];
+    const absCandidate = /^[a-zA-Z]:/.test(candidate)
+      ? candidate
+      : path.resolve(cwdRaw || process.cwd(), candidate);
+    if (isLockedContractFile(absCandidate, normalizePath(absCandidate))) return true;
+  }
+  return false;
 }
 
 function isUnderProposals(normPath) {
@@ -88,6 +107,11 @@ function commandTargetsHome(cmdRaw, cwdRaw) {
 function commandTargetsProtectedEi(cmdRaw) {
   const cmdLower = decodeSafe(cmdRaw).replace(/\\/g, '/').toLowerCase();
   return /\/\.ei\/(?:ontology|workflows|baseline|config\.json)/.test(cmdLower);
+}
+
+function commandTargetsProtectedQa(cmdRaw) {
+  const cmdLower = decodeSafe(cmdRaw).replace(/\\/g, '/').toLowerCase();
+  return /\/\.qa\/waivers\/|(?:^|[\s/'"`])release-decision\.json\b/.test(cmdLower);
 }
 
 export function isDestructiveGitCommand(cmdRaw) {
@@ -137,6 +161,13 @@ export function evaluatePreToolUse(input) {
       };
     }
 
+    if (isProtectedQaGovernanceFile(target)) {
+      return {
+        decision: 'ask',
+        reason: 'QA waiver or release-decision file requires explicit human approval before modification.',
+      };
+    }
+
     if (isProtectedProjectEiFile(target)) {
       return {
         decision: 'ask',
@@ -171,10 +202,24 @@ export function evaluatePreToolUse(input) {
       };
     }
 
+    if (commandTargetsLockedContract(cmdLine, input.cwd) && isMutatingCommand(cmdLine)) {
+      return {
+        decision: 'ask',
+        reason: 'Shell command appears to mutate a locked SPEC-CONTRACT (status: locked); explicit human confirmation required.',
+      };
+    }
+
     if (commandTargetsProtectedEi(cmdLine) && isMutatingCommand(cmdLine)) {
       return {
         decision: 'ask',
         reason: 'Shell command appears to mutate protected .ei/ files; explicit human confirmation required.',
+      };
+    }
+
+    if (commandTargetsProtectedQa(cmdLine) && isMutatingCommand(cmdLine)) {
+      return {
+        decision: 'ask',
+        reason: 'Shell command appears to mutate QA waiver or release-decision files; explicit human confirmation required.',
       };
     }
 

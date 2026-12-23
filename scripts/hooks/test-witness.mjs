@@ -12,12 +12,17 @@ const REAL_TEST_SEG_RE = /^(?:(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?(?:te
 const HOME_VALIDATE_SEG_RE = /^node(?:\.exe)?\s+[^\n]*?(?:validate-memory(?:\.mjs)?|self-eval(?:\.mjs)?|ei[/\\]cli\.mjs\s+validate|build-indexes(?:\.mjs)?\s+[^\r\n;|&]*--check)\b/i;
 const EXPLICIT_TEST_FILE_RE = /(?:^|\s)(?:"([^"]+)"|'([^']+)'|([^\s;|&"']+\.(?:test|spec)\.[a-z0-9]+|[^\s;|&"']*test[_-][^\s;|&"']*\.(?:mjs|cjs|js|ts|tsx|py)))(?=\s|$)/gi;
 
+const CODE_EXT_RE = /\.(?:mjs|cjs|js|ts|tsx|jsx|ps1|psm1|py|sh|cs|go|rs|java|sql)$/i;
+const FILTERED_TEST_RE = /(?:--test-name-pattern|--grep|--filter|\s-t\s|\s-g\s)/i;
+
 function isHomeOrDocsOnly(files) {
   return (
     Array.isArray(files) &&
     files.length > 0 &&
     files.every((f) => {
       const norm = String(f || '').replace(/\\/g, '/').toLowerCase();
+      if (norm.startsWith('<run_command:')) return false;
+      if (/\/scripts\//.test(norm) || CODE_EXT_RE.test(norm)) return false;
       return (
         norm.startsWith(`${HOME_NORM}/`) ||
         norm.includes('/.ei/') ||
@@ -48,6 +53,7 @@ function stemMatches(dirtyFile, testFile) {
   if (!dBase || !tBase) return false;
   if (dBase === tBase) return true;
   if (tBase === 'test-ei-system' && /\/scripts\/ei\//.test(dNorm)) return true;
+  if (tBase === 'test-qa-system' && /\/scripts\/qa\//.test(dNorm)) return true;
   if (tBase === 'test-home-system' && dNorm.startsWith(`${HOME_NORM}/`)) return true;
   return false;
 }
@@ -57,6 +63,7 @@ export function evaluateVerificationCommand(cmd, dirtyFiles = []) {
   const onlyHomeOrDocsDirty = isHomeOrDocsOnly(dirtyFiles);
   let matchedFull = false;
   const targetedFiles = [];
+  let hasNameFilter = false;
 
   for (const rawSeg of segments) {
     const seg = rawSeg.trim();
@@ -68,15 +75,17 @@ export function evaluateVerificationCommand(cmd, dirtyFiles = []) {
     }
 
     if (REAL_TEST_SEG_RE.test(seg)) {
+      if (FILTERED_TEST_RE.test(seg)) hasNameFilter = true;
       const explicit = extractTargetedTestFiles(seg);
       if (explicit.length > 0) {
         targetedFiles.push(...explicit);
-      } else {
+      } else if (!hasNameFilter) {
         matchedFull = true;
       }
     }
   }
 
+  if (hasNameFilter) return { valid: false, scope: 'filtered', targetedFiles };
   if (matchedFull) return { valid: true, scope: 'full', targetedFiles: [] };
   if (targetedFiles.length > 0) return { valid: true, scope: 'targeted', targetedFiles };
   return { valid: false, scope: 'none', targetedFiles: [] };
@@ -101,10 +110,20 @@ function commandFailed(input) {
 function hasWeakTestReceipt(input) {
   const out = String(input?.result?.stdout || input?.result?.output || input?.output || '');
   if (!out) return null;
-  if (/\b(?:skipped|skip)\s+[1-9]\d*/i.test(out) || /\b[1-9]\d*\s+skipped\b/i.test(out)) {
+  if (
+    /(?:^|\n)\s*(?:ℹ|#)?\s*skipped\s+[1-9]\d*/im.test(out) ||
+    /\b[1-9]\d*\s+skipped\b/i.test(out) ||
+    /\bskipped:\s*[1-9]\d*/i.test(out)
+  ) {
     return 'skipped_tests';
   }
-  if (/\btests?\s+0\b/i.test(out) || /no tests? found/i.test(out)) {
+  if (
+    /\btests?\s+0\b/i.test(out) ||
+    /total tests:\s*0\b/i.test(out) ||
+    /collected\s+0\s+items/i.test(out) ||
+    /no tests?\s+(?:found|ran)/i.test(out) ||
+    /\b0\s+passed\b/i.test(out)
+  ) {
     return 'zero_tests';
   }
   return null;
@@ -199,9 +218,12 @@ export function handlePostToolUse(input, stateFile, artifactDir = '') {
     }
 
     const cmdNorm = cmd.replace(/\\/g, '/').toLowerCase();
-    const targetsIgnoredOnly =
-      /\/scratch\/|\/\.gemini\/antigravity\/brain\/|\/11-change-management\/proposals\//.test(cmdNorm) &&
-      !cmdNorm.includes(`${HOME_NORM}/`);
+    const mentionsIgnored = /\/scratch\/|\/\.gemini\/antigravity\/brain\/|\/11-change-management\/proposals\//.test(cmdNorm);
+    const strippedIgnored = cmdNorm
+      .replace(/(?:[a-z]:)?[^\s'"`;|&]*(?:\/scratch\/|\/\.gemini\/antigravity\/brain\/|\/11-change-management\/proposals\/)[^\s'"`;|&]*/gi, '');
+    const touchesOutsideIgnored =
+      /[a-z]:\/|\.[a-z0-9]{1,5}(?=$|[\s'"`;|&])|\/(?:src|app|lib|scripts|db|tests?)\//i.test(strippedIgnored);
+    const targetsIgnoredOnly = mentionsIgnored && !touchesOutsideIgnored;
     if (isMutatingCommand(cmd) && !targetsIgnoredOnly && !/^git\s+(?:add|commit|push|tag)\b/i.test(cmd)) {
       const marker = `<run_command:${cmd.slice(0, 60)}>`;
       state.dirty = true;

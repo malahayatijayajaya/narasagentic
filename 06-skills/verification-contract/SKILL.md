@@ -58,7 +58,16 @@ Emit all sections honestly; never omit `Not Verified`:
 - **`PASS`:** All required ACs satisfied at target `E`-level, `0` failed, `0` unexplained skipped, re-verified post-fix.
 - **`FAIL`:** Any AC violated, regression introduced, or critical mutant survived → return `DEFECT REPORT` to Builder.
 - **`INCONCLUSIVE`:** Required DB, browser, env, or runtime unavailable, or evidence stale → refuse to claim pass and escalate with missing proof list.
-- Locked `contract.md` edits require explicit human approval (enforced by `write-guard.mjs`).
+- Locked `contract.md` / `SPEC-CONTRACT.md` edits and `.qa/waivers/**` / `release-decision.json` require explicit human approval (enforced by `write-guard.mjs`).
+
+## 6. Adaptive Profile, Real-App Harness (`verify-<app>`) & Proof Trail
+- **Adaptive Depth:** Run `node scripts/qa/assess-qa.mjs --file <profile.json>` (separates **size** from **risk** — small money/auth/PII services still get `Critical`/`E5`). Re-run when scope, integrations, or compliance changes.
+- **Real-App Harness (`verify-<app>` for stateful/UI apps):**
+  1. **Launch:** Start from an isolated/empty data directory; wait for usable readiness.
+  2. **Doctor:** Verify required binaries/env/runtime before driving flows.
+  3. **Drive:** Exercise real workflows using stable selectors (`Playwright MCP` for web, native UI automation for desktop) and assert real DB/API/file side effects + zero console errors.
+  4. **Cleanup:** Tear down temporary processes/dirs **without deleting captured evidence**. Maintain a concise 4-section feature map (`sync_commit` marker detects drift).
+- **Proof Trail (`decisions.tsv`):** On `Large`/`Critical` tasks, record verifiable append-only `timestamp | ac_id | command | exit | evidence_path` rows cross-checkable against the session transcript.
 
 ## Limitations
-Cannot detect requirements omitted by both the user and source specs. Human review remains essential for `unknown`s and `INCONCLUSIVE` verdicts.
+Cannot detect requirements omitted by both the user and source specs. Human review remains essential for `unknown`s, `INCONCLUSIVE` verdicts, and same-model blind spots (rotate model family for `verifier` on `Critical` diffs when available).

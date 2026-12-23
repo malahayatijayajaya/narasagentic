@@ -19,6 +19,6 @@
 - **Completion:** Require `>0` tests run, `0` failed, `0` unexplained skipped, `exit 0` **after final edit**; report `INCONCLUSIVE` when runtime/DB/browser evidence is missing. Never delete/skip failing tests.
 
 ## 4. Runtime, Safety & Style
-- **Windows:** PowerShell 5.1 (no `&&`/`||`), Node.js `v24+` (`node`, no Python assumed), `cmd /c` hooks.
+- **Windows:** PowerShell 5.1 (no `&&`/`||`; use `npm.cmd`, not `npm`), Node.js `v24+`, `cmd /c` hooks.
 - **Recovery & Budget:** 3-strike circuit breaker → revert speculative edits, consult `05-error-intelligence/INDEX.md`. Save checkpoints on multi-step tasks; when `PreInvocation` warns of context pressure, report exact metrics (`transcript`, KB, est. tokens, steps) and suggest `/compact`.
 - **Style:** Lead line 1 with answer/action; number steps; cap prose lists at 5; end with **1 next step**. Keep `Engineering Insight` (3-bullet summary) on Track 1–2/architecture/RCA only (skip Track 0).
