@@ -1,6 +1,6 @@
 # Procedural Memory Map (`04-memory/procedural`)
 
-Reusable procedural memory is stored as executable Agent Skills under [06-skills/](../../06-skills/) (21 directories) and exposed globally via `~/.gemini/config/skills.json`.
+Reusable procedural memory is stored as executable Agent Skills under [06-skills/](../../06-skills/) (23 directories) and exposed globally via `~/.gemini/config/skills.json` (single SoT — zero duplicates in `~/.gemini/config/skills/`).
 
 | Skill ID | Category | Origin | Purpose | Location |
 | :--- | :--- | :---: | :--- | :--- |
@@ -14,11 +14,15 @@ Reusable procedural memory is stored as executable Agent Skills under [06-skills
 | `taste-skill` | UI Art Direction | Curated | Anti-slop web/app art direction, palettes, type, browser critique loop | [06-skills/taste-skill/SKILL.md](../../06-skills/taste-skill/SKILL.md) |
 | `taste-skill-classics` | UI Art Direction | Curated | Archived/alternative style presets (minimalist, brutalist, soft, v1) | [06-skills/taste-skill-classics/SKILL.md](../../06-skills/taste-skill-classics/SKILL.md) |
 | `imagegen-skills` | Visual Assets | Curated | Brandkit, image-to-code, and mobile/web visual generation workflows | [06-skills/imagegen-skills/SKILL.md](../../06-skills/imagegen-skills/SKILL.md) |
-| `qa-methodology` | QA | Curated | Test strategy, 1-hop blast-radius, CI gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
-| `claude-security` | Security | Curated | Hunter vs Adversarial Verifier 3-gate vulnerability review | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
+| `qa-methodology` | QA | Curated | Risk-based test strategy, workstation-matched gates, AISVS checks | [06-skills/qa-methodology/SKILL.md](../../06-skills/qa-methodology/SKILL.md) |
+| `verification-contract` | Verification | Internal | Locked pre-impl `SPEC-CONTRACT`, `E0–E5` evidence matrix, Assurance Report | [06-skills/verification-contract/SKILL.md](../../06-skills/verification-contract/SKILL.md) |
+| `mutation-check` | Verification | Internal | Diff-scoped temp-dir mutation testing (`E5`) for critical logic/hooks | [06-skills/mutation-check/SKILL.md](../../06-skills/mutation-check/SKILL.md) |
+| `claude-security` | Security | Curated | Hunter vs Adversarial Verifier 4-gate vulnerability review (incl. PoC) | [06-skills/claude-security/SKILL.md](../../06-skills/claude-security/SKILL.md) |
 | `visual-explainer` | Diagrams & Visuals | Curated | Self-contained HTML/SVG diagrams & architecture explainers (Node.js) | [06-skills/visual-explainer/SKILL.md](../../06-skills/visual-explainer/SKILL.md) |
 | `docx` | Documents | Curated | `.docx` creation & OOXML editing (prefer Node/ZIP XML on Windows) | [06-skills/docx/SKILL.md](../../06-skills/docx/SKILL.md) |
 | `excel` | Spreadsheets | Internal | Human-first `.xlsx` recaps, storytelling charts, Indonesian locale & COM/MCP | [06-skills/excel/SKILL.md](../../06-skills/excel/SKILL.md) |
 | `humanizer` | Writing | Curated | Remove AI writing tells while preserving meaning | [06-skills/humanizer/SKILL.md](../../06-skills/humanizer/SKILL.md) |
 | `i-have-adhd` | Writing | Internal | Zero-filler formatting, capped lists, single next step | [06-skills/i-have-adhd/SKILL.md](../../06-skills/i-have-adhd/SKILL.md) |
 | `pm` / `fe` / `be` / `qa` | Personas | Internal | Role-bounded execution playbooks (`4` directories) | [06-skills/pm/SKILL.md](../../06-skills/pm/SKILL.md) |
+
+> **Dual Auditors (subagents in `~/.gemini/config/agents/`):** `verifier.md` (Project Auditor/Verifier, backed by `scripts/qa/assess-qa.mjs`) and `home-auditor.md` (Home Repo Auditor/Verifier, backed by `scripts/qa/audit-home.mjs`).

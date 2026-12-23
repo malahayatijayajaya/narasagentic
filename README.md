@@ -1,62 +1,75 @@
 # NarasAgentic
 
-Saya membangun repo ini supaya bisa bekerja dengan AI coding agent tanpa harus menjelaskan ulang aturan, struktur, dan definisi bisnis setiap kali membuka sesi baru.
+Saya membuat repo ini supaya bisa bekerja dengan AI coding agent tanpa harus mengulang aturan, struktur, dan definisi bisnis setiap kali membuka sesi baru.
 
-Semua disimpan sebagai file biasa (Markdown, JSON, YAML) dan skrip Node.js standar. Mudah dibuka di editor, gampang dilacak di Git, dan langsung bisa dibaca manusia maupun agen.
+Semua isinya file biasa (Markdown, JSON, YAML) dan skrip ringan. Gampang dibuka di editor, gampang dilacak di Git, dan mudah dibaca manusia maupun agen.
 
-## Kenapa saya bikin ini
+## Kenapa repo ini ada
 
-Saat mengerjakan beberapa proyek sekaligus dengan bantuan AI, masalah yang paling sering muncul itu sederhana: agen suka mengarang ulang arti kolom database, mencampur kebiasaan dari proyek lama, atau langsung mengedit file penting tanpa bertanya.
+Saat mengerjakan beberapa proyek sekaligus dengan bantuan AI, masalah yang paling sering muncul itu sederhana: agen suka mengarang aturan sendiri, mencampur kebiasaan proyek lama, mengklaim pekerjaan beres padahal belum benar-benar dicek, atau mengubah file penting tanpa izin.
 
-Di sini saya pisahkan dua hal yang paling penting:
+Repo ini memisahkan dua hal supaya tetap rapi:
 
-1. **Repo ini (`engineering-intelligence-home`)** menyimpan standar kerja lintas proyek, skill reusable, catatan error yang pernah kejadian, daftar proyek lokal, dan skrip validasi di `scripts/`.
-2. **Setiap repo proyek** tetap menyimpan kodenya sendiri, dokumentasi bisnisnya, dan folder `.ei/` miliknya sendiri (kamus entitas dan alur kerja yang nyambung langsung ke skema database).
+1. **Home Repo (`engineering-intelligence-home`)** menyimpan aturan kerja lintas proyek, daftar skill, catatan kesalahan yang pernah terjadi, daftar proyek lokal, dan penjaga otomatisnya.
+2. **Setiap proyek** tetap menyimpan kodenya sendiri, catatan bisnisnya sendiri, dan konteksnya sendiri (`.ei/` kalau proyeknya cukup besar atau sensitif).
 
-Dengan cara itu, definisi bisnis seperti *"omzet bersih"* atau *"status invoice"* punya satu tempat yang jelas dan tidak mudah berubah diam-diam.
+## Peran di dalamnya
 
-## Isi repo ini
+Supaya pekerjaan tidak menumpuk di satu agen yang menilai dirinya sendiri, tugasnya dibagi jelas:
 
-| Folder | Isinya |
+- **Perencana (`/pm`)** merapikan kebutuhan, batasan, dan urutan kerja sebelum kode ditulis.
+- **Pembangun (`/fe` dan `/be`)** mengerjakan tampilan atau logika server sesuai ruang lingkup yang disetujui.
+- **Pemeriksa kualitas (`/qa`)** menyiapkan skenario pengecekan, mencari celah, dan mencatat temuan tanpa mengubah kode aplikasi.
+- **Dua auditor independen:**
+  - **Auditor Proyek (`verifier`)** memeriksa hasil kerja proyek langsung dari perubahan kode, aturan yang disepakati, dan bukti jalan sebenarnya—bukan dari cerita agen pembuat.
+  - **Auditor Home Repo (`home-auditor`)** memeriksa kesehatan pabrik kerjanya sendiri: apakah alur dan dokumen masih jelas, apakah ada aturan yang basi atau dobel, dan apakah penjaga otomatis masih terpasang rapi.
+
+## Skala kerja yang menyesuaikan kebutuhan
+
+Tidak semua proyek diperlakukan sama:
+
+- **Proyek kecil dan berisiko rendah** cukup memakai pengecekan singkat yang sesuai ukuran.
+- **Proyek kecil tapi berisiko tinggi** (misalnya menyentuh uang, login, atau data pribadi) tetap mendapat pemeriksaan ketat. Ukuran kode yang kecil bukan berarti aman untuk dilonggarkan.
+- **Proyek sedang sampai besar** mendapat pengecekan lebih menyeluruh sesuai modul, integrasi, tampilan web/desktop, atau data yang dipakai.
+
+Kalau suatu proyek berkembang atau justru disederhanakan, kedalaman pemeriksaannya bisa ikut disesuaikan lagi.
+
+## Isi folder utama
+
+| Folder | Fungsinya |
 | :--- | :--- |
-| [00-governance/](00-governance/architecture-principles.md) | Batas kepemilikan antara Home Repo dan repo proyek, plus aturan perubahan memori |
-| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Protokol kerja agen, pembagian skala `Track 0 / 1 / 2`, dan batas peran (`/pm`, `/fe`, `/be`, `/qa`) |
-| [02-engineering-standards/](02-engineering-standards/INDEX.md) | Standar dokumentasi, backend, frontend, QA, dan standar `.ei/` |
-| [03-knowledge-base/](03-knowledge-base/INDEX.md) | Pola arsitektur yang sudah terbukti bisa dipakai ulang |
-| [04-memory/](04-memory/INDEX.md) | Catatan konteks lintas sesi (`INDEX.md` dibuat otomatis) |
-| [05-error-intelligence/](05-error-intelligence/INDEX.md) | Daftar insiden yang pernah terjadi, penyebabnya, dan aturan pencegahannya |
+| [00-governance/](00-governance/architecture-principles.md) | Batas kepemilikan antara Home Repo dan proyek, plus aturan perubahan |
+| [01-agent-instructions/](01-agent-instructions/core/global-protocol.md) | Aturan kerja utama agen dan pembagian peran |
+| [02-engineering-standards/](02-engineering-standards/INDEX.md) | Standar dokumentasi, backend, frontend, QA, dan konteks proyek |
+| [03-knowledge-base/](03-knowledge-base/INDEX.md) | Pola kerja yang sudah terbukti bisa dipakai ulang |
+| [04-memory/](04-memory/INDEX.md) | Catatan fakta penting dan lingkungan kerja lintas sesi |
+| [05-error-intelligence/](05-error-intelligence/INDEX.md) | Catatan kesalahan yang pernah kejadian beserta cara mencegahnya |
 | [06-skills/](06-skills/memory-steward/SKILL.md) | Kumpulan skill siap pakai untuk agen |
-| [07-templates/](07-templates/project-docs/agents-router-template.md) | Template dokumen proyek dan skema JSON untuk `.ei/` |
-| [08-project-registry/](08-project-registry/INDEX.md) | Daftar proyek lokal, sumber utamanya di [projects.yaml](08-project-registry/projects.yaml) |
-| [09-context-engine/](09-context-engine/retrieval-policy.md) | Aturan pengambilan konteks supaya hemat token |
+| [07-templates/](07-templates/project-docs/agents-router-template.md) | Template dokumen proyek dan format konteks |
+| [08-project-registry/](08-project-registry/INDEX.md) | Daftar proyek lokal (sumber utamanya di [projects.yaml](08-project-registry/projects.yaml)) |
+| [09-context-engine/](09-context-engine/retrieval-policy.md) | Aturan mengambil informasi secukupnya supaya tidak membebani sesi |
 | [10-evaluation/](10-evaluation/baseline-validation-report.md) | Catatan evaluasi berkala |
-| [11-change-management/](11-change-management/changelog.md) | Ruang draf proposal agen (`proposals/`) sebelum disetujui manusia |
-| [scripts/](scripts/validate-memory.mjs) | Validator, pembuat index, hook pengaman, dan mesin `scripts/ei/` (Node.js `v24+`) |
+| [11-change-management/](11-change-management/changelog.md) | Ruang draf usulan perubahan sebelum disetujui manusia |
+| [scripts/](scripts/validate-memory.mjs) | Skrip bantu untuk penjagaan, audit Home Repo, penentuan skala QA, dan pengelolaan index |
 
-## Cara pakainya sehari-hari
+## Cara pakai sehari-hari
 
-Skala pengamanannya mengikuti ukuran pekerjaan:
+1. **Untuk proyek baru yang sedang atau besar**, siapkan kerangka awalnya supaya agen punya panduan tipis dan peta konteks sejak awal:
 
-- **Proyek kecil atau skrip sederhana (`Track 0`):** Cukup `README.md`, kode, dan tes biasa. Tidak perlu folder `.ei/`.
-- **Proyek sedang atau kompleks (`Track 1` / `Track 2`):** Jalankan onboarding supaya proyek punya router `AGENTS.md` tipis dan peta `.ei/` yang terhubung ke skema database:
+   ```powershell
+   node C:\engineering-intelligence-home\scripts\scaffold-project-context.mjs --project "<folder-proyek>" --apply --init-ei
+   ```
 
-  ```powershell
-  node C:\engineering-intelligence-home\scripts\scaffold-project-context.mjs --project "<folder-proyek>" --apply --init-ei
-  ```
+2. **Sebelum mengerjakan perubahan penting**, sepakati dulu tujuan dan kriteria selesainya.
+3. **Setelah perubahan selesai**, agen pembuat menyerahkan hasilnya ke pemeriksa independen. Kalau ada bukti yang belum bisa dicek langsung, agen harus bilang apa adanya—tidak boleh langsung mengaku beres.
+4. **Untuk perubahan aturan di Home Repo**, agen cukup menaruh draf di `11-change-management/proposals/` dan menunggu persetujuan manusia. File inti, kontrak yang sudah dikunci, pengecualian QA, dan keputusan rilis dilindungi agar tidak berubah diam-diam.
 
-Setelah itu, alur kerjanya singkat saja: agen membaca index atau konteks relevan dari `.ei/`, menanyakan hal yang masih ambigu sebelum menyentuh skema atau aturan bisnis, mengerjakan bagian yang sudah disetujui, lalu menjalankan pengecekan.
+## Perawatan singkat
 
-File definisi bisnis di `.ei/ontology/*.json`, alur kerja di `.ei/workflows/*.json`, dan seluruh isi utama repo ini dijaga oleh hook `write-guard`. Agen boleh menyiapkan draf di `11-change-management/proposals/`, tapi untuk mengubah definisi resmi selalu wajib minta konfirmasi manusia dulu.
+Tiga perintah ini yang paling sering dipakai saat merawat repo ini:
 
-## Perawatan rutin
+- Merapikan index otomatis: `node scripts/build-indexes.mjs`
+- Memeriksa kesehatan Home Repo: `node scripts/qa/audit-home.mjs`
+- Menentukan kebutuhan pemeriksaan proyek: `node scripts/qa/assess-qa.mjs --file <profil.json>`
 
-Setiap kali ada perubahan yang sudah disetujui di repo ini, cukup jalankan:
-
-```powershell
-node scripts/build-indexes.mjs
-node scripts/validate-memory.mjs
-node scripts/test-home-system.mjs
-node scripts/test-ei-system.mjs
-```
-
-Kalau ingin tahu aturan lengkap tentang batas peran agen dan prioritas saat terjadi konflik instruksi, mulai dari [01-agent-instructions/core/global-protocol.md](01-agent-instructions/core/global-protocol.md) dan [06-skills/engineering-intelligence/SKILL.md](06-skills/engineering-intelligence/SKILL.md).
+Kalau ingin membaca aturan lengkapnya dari awal, mulai dari [01-agent-instructions/core/global-protocol.md](01-agent-instructions/core/global-protocol.md).

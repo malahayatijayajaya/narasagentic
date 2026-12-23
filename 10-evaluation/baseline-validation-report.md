@@ -37,3 +37,36 @@ Evidence-backed verification across live cross-workspace `agy` CLI executions, s
 - Removed `graphify` adapter & `06-skills/graphify/` (`f15045a`); `06-skills/` now holds `21` skill directories.
 - Real-world `C:\projects` `.ei/` rebuild + validate (`--no-docs-check`): `139` nodes, `33` edges, `0` errors, `1` real warning (`ONT-MAL-006` multi-table `source_of_truth`). Signal-to-noise rose from `0.06%` (`1/1,576`) to `100%` (`1/1`).
 - Home Repo footprint: core intelligence (`00..05`, `07..11`, `scripts/`) is `0.31 MB` (`82` files); `06-skills/` accounts for `5.15 MB` (`~220` files).
+
+---
+
+## 4. Trustworthiness Audit Remediation Receipts (`2026-12-22`, `CHG-2026-009`, branch `audit/trustworthiness-v1`)
+
+- Config backup saved at `C:\Users\USER\.gemini\config-backups\2026-12-22-audit-v1\` (no auth/secret files).
+- `~/.gemini/config/skills/` reduced from `16` shadowed/ghost directories (incl. `graphify` & drifted `engineering-standards`) to `0`; `06-skills/` is single SoT with `23` skill directories (added `verification-contract`, `mutation-check`).
+- `~/.gemini/config/AGENTS.md` reduced from `5,327` bytes to `2,706` bytes (`-49.2%`).
+- `~/.gemini/config/agents/` adds read-only fresh-context `verifier.md`; `~/.gemini/config/rules/` adds `home-verification-gate.md` (`trigger: model_decision`).
+- `scripts/hooks/write-guard.mjs` v2 & `scripts/hooks/test-witness.mjs` v2 harden shell/project/exitCode/skipped/targeted-test/locked-contract checks.
+- `scripts/validate-memory.mjs` scans all `06-skills/**/*.md` (`138` docs total, `13` previously broken links fixed) and checks duplicate skills, ghost `graphify`, legacy MCP config, and adapter size.
+- `scripts/self-eval.mjs` upgraded to `13` real targeted mutants across validator, hooks, aggregator, EI extractor, and EI validator (`13/13` killed). *Scope caveat: targeted fault injection, not exhaustive mutation coverage.*
+- Automated test suite: `28/28` passed (`0` failed, `0` skipped, `exit code 0`).
+- **Remaining Deferred Items:** `C:/projects/AGENTS.md` & `C:/projects-staging/AGENTS.md` (`22,005 B` each) untouched pending project-level review; `06-skills/taste-skill` & `humanizer` `SKILL.md` splits; MCP `@latest` version pinning; Section 14 A/B Benchmark (`k >= 3` trials); live interactive Antigravity IDE/App failing-command `test-witness` payload check.
+
+---
+
+## 5. Five-Limitation Remediation & Dual Auditors (`2026-12-23`, `CHG-2026-010`)
+
+- **Baseline & Stale Facts Fixed:** Re-synced `05-error-intelligence/INDEX.md` (with `PREV-004`/`INC-2026-004`/`LESSON-2026-004`); archived implemented `PROP-2026-003` (`EI-10` + global secret test); updated global `AGENTS.md` (`2,727 B`) and `MEM-001` with live-verified workstation facts (`Python 3.12.10`, `.NET 8.0.404`, per-user Chrome + Edge, `ms-playwright` cache, `computer-use-for-antigravity v0.4.0`, `npm.cmd` PowerShell note). Historical snapshots (`EP-2026-001`, `INC-2026-002`) preserved intact.
+- **Hooks & Validator Hardened:**
+  - `test-witness.mjs`: Home Repo `scripts/` and code extensions are no longer treated as docs-only; widened weak-receipt checks (`playwright`, `dotnet test`, `pytest`, `vitest`, `node --test`).
+  - `write-guard.mjs`: protects any locked `contract.md` / `SPEC-CONTRACT.md` (`status: locked`), `.qa/waivers/*.json`, and `release-decision.json`.
+  - `failure-collector.mjs`: captures non-zero `exitCode` failures without `input.error`; ignores expected `context canceled` / `task killed` shutdowns.
+  - `aggregate-failures.mjs`: surfaces `unverified_stops.jsonl` counts (`58` historical stops recorded across sessions during audit).
+  - `validate-memory.mjs`: checks all active persona/assurance skills and `~/.gemini/config/agents/*.md`, warns on `@latest` MCP entries, and blocks stale `"no Python installed"` contradictions in active `AGENTS.md` / `MEM-001`.
+- **Lean Dual Auditors & Adaptive QA:** Added `scripts/qa/assess-qa.mjs` (15-factor size-vs-risk classifier + domain overlays), `scripts/qa/audit-home.mjs` (single-command factory audit), `~/.gemini/config/agents/home-auditor.md` (Home Repo Auditor), upgraded `~/.gemini/config/agents/verifier.md` (Project Auditor + `verify-<app>` / `decisions.tsv` transcript cross-check), and `scripts/test-qa-system.mjs` wired into `scripts/self-eval.mjs`.
+- **MCP Pinned:** Pinned `@sbroenne/mcp-server-excel@2.6.13` and `@executeautomation/playwright-mcp-server@1.0.12` in `~/.gemini/config/mcp_config.json`.
+- **Explicit Remaining Host-Level Limits:**
+  - Same-model verification shares correlated blind spots with the builder (recommend cross-model rotation for `verifier` / `home-auditor` on `Critical` reviews).
+  - Antigravity `PreToolUse` / `Stop` hooks remain fail-open on crash/timeout by platform design, and live interactive IDE/App failing-command payload verification is still pending.
+  - `C:/projects/AGENTS.md` & `C:/projects-staging/AGENTS.md` and external curated skills (`taste-skill`, `humanizer`) remain untouched to avoid unapproved project edits or upstream skill drift.
+  - `Stop` hook still allows continuation after logging `unverified_stops.jsonl` to prevent infinite agent loops (visibility via `audit-home.mjs` / `aggregate-failures.mjs`).

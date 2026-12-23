@@ -4,7 +4,7 @@ Canonical cross-project engineering standards. Load **only** the domain standard
 
 | Domain | Canonical Guide | Backing Skill / Templates |
 | :--- | :--- | :--- |
-| **Documentation & Hybrid Kanban** | [documentation-and-kanban.md](documentation-and-kanban.md) | `06-skills/engineering-standards/`, `07-templates/project-docs/` |
+| **Documentation, WBS, Milestones & Hybrid Kanban** | [documentation-and-kanban.md](documentation-and-kanban.md) | `06-skills/engineering-standards/references/project-management.md`, `07-templates/project-docs/planning-and-governance-templates.md` |
 | **Git, Coding & Minimalism (`ponytail`)** | [git-and-coding-standards.md](git-and-coding-standards.md) | `06-skills/ponytail/`, `06-skills/engineering-standards/` |
 | **Backend & Database Architecture** | [backend-standards.md](backend-standards.md) | `06-skills/backend-engineering/`, `06-skills/be/` |
 | **Frontend, Motion & Accessibility** | [frontend-standards.md](frontend-standards.md) | `06-skills/design-engineering/`, `06-skills/taste-skill/`, `06-skills/fe/` |

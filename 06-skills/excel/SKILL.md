@@ -16,6 +16,7 @@ organization's existing visual style when a template or master sheet exists.
 
 ## 1. Match House Style & Protect Source Files
 - Never overwrite the user's original source workbook unless explicitly asked; write a clean copy with a descriptive filename.
+- **Clone-and-patch existing workbooks (never rebuild from scratch):** When cleaning, fixing formulas, or updating an existing template/report workbook, **copy the original `.xlsx` file first** and edit values, formulas, labels, chart titles, and focal point colors **in place**. Do NOT alter existing column widths, row heights, fonts, fills, borders, merged ranges, gridlines, or chart anchors/sizes unless explicitly asked. Use `ClearContents()` (never `Clear()`) when clearing old rows, and `PasteSpecial(-4122)` (`xlPasteFormats`) when extending template row styles to added rows.
 - Before styling, inspect the source sheet's XML or COM properties (`font`, `fontSize`, exact RGB fills, borders, alignments, `showGridLines`, `freeze_panes`, `columnWidth`, `pageSetup`) and mirror them consistently across data tabs.
 
 ## 2. Layout, Whitespace & Visual Hierarchy (Report/Guide Tabs)

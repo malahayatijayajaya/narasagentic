@@ -4,7 +4,13 @@ import path from 'node:path';
 import { parseFrontmatter } from './frontmatter.mjs';
 
 const HOME_REPO = 'C:\\engineering-intelligence-home';
-const RULES_DIR = path.join(process.env.USERPROFILE || 'C:\\Users\\USER', '.gemini', 'config', 'rules');
+const USER_CFG_DIR = path.join(process.env.USERPROFILE || 'C:\\Users\\USER', '.gemini', 'config');
+const RULES_DIR = path.join(USER_CFG_DIR, 'rules');
+const AGENTS_DIR = path.join(USER_CFG_DIR, 'agents');
+const CFG_SKILLS_DIR = path.join(USER_CFG_DIR, 'skills');
+const CFG_MCP_FILE = path.join(USER_CFG_DIR, 'mcp_config.json');
+const LEGACY_MCP_FILE = path.join(process.env.USERPROFILE || 'C:\\Users\\USER', '.gemini', 'antigravity', 'mcp_config.json');
+const GLOBAL_AGENTS_FILE = path.join(USER_CFG_DIR, 'AGENTS.md');
 const RECORD_DIRS = [
   '02-engineering-standards',
   '03-knowledge-base',
@@ -20,6 +26,7 @@ const LINK_SCAN_DIRS = [
   '03-knowledge-base',
   '04-memory',
   '05-error-intelligence',
+  '06-skills',
   '08-project-registry',
   '09-context-engine',
   '10-evaluation',
@@ -28,9 +35,18 @@ const LINK_SCAN_DIRS = [
 const LINK_SCAN_FILES = [
   'README.md',
   'AGENTS.md',
-  '06-skills/engineering-standards/SKILL.md',
 ];
-const SECRET_SCAN_DIRS = ['scripts', '06-skills'];
+const SECRET_SCAN_DIRS = [
+  '00-governance',
+  '01-agent-instructions',
+  '06-skills',
+  '07-templates',
+  '08-project-registry',
+  '09-context-engine',
+  '10-evaluation',
+  '11-change-management',
+  'scripts',
+];
 const TEXT_SCAN_EXTS = new Set(['.md', '.mjs', '.js', '.cjs', '.ts', '.tsx', '.json', '.yaml', '.yml', '.ps1', '.sh', '.py']);
 const VALID_STATUSES = new Set(['proposed', 'validated', 'deprecated', 'rejected', 'archived']);
 const VALID_TRIGGERS = new Set(['always_on', 'model_decision', 'glob', 'manual']);
@@ -226,6 +242,104 @@ if (fs.existsSync(RULES_DIR)) {
     if (!meta || !VALID_TRIGGERS.has(meta.trigger)) {
       errors.push(`Antigravity rule missing valid 'trigger' frontmatter: ${ruleFile}`);
     }
+  }
+}
+
+// Detect shadowed duplicate skills or deleted graphify reappearing in ~/.gemini/config/skills/
+if (fs.existsSync(CFG_SKILLS_DIR)) {
+  const homeSkillsRoot = path.join(HOME_REPO, '06-skills');
+  for (const entry of fs.readdirSync(CFG_SKILLS_DIR, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name === 'graphify') {
+      errors.push(`Ghost deleted skill present in ~/.gemini/config/skills/: ${entry.name}`);
+    } else if (fs.existsSync(path.join(homeSkillsRoot, entry.name))) {
+      errors.push(`Shadowed duplicate skill in ~/.gemini/config/skills/: ${entry.name} (Home Repo 06-skills/ is single SoT)`);
+    }
+  }
+}
+
+// Check legacy orphan MCP config for dead graphify server
+if (fs.existsSync(LEGACY_MCP_FILE)) {
+  try {
+    const legacyMcp = JSON.parse(fs.readFileSync(LEGACY_MCP_FILE, 'utf8'));
+    if (legacyMcp?.mcpServers?.graphify) {
+      errors.push(`Dead 'graphify' MCP entry present in ${LEGACY_MCP_FILE}`);
+    }
+  } catch {
+    warnings.push(`Could not parse legacy MCP file: ${LEGACY_MCP_FILE}`);
+  }
+}
+
+// Check global adapter size stays well inside the 24,000-byte single-rule cap
+if (fs.existsSync(GLOBAL_AGENTS_FILE)) {
+  const adapterBytes = fs.statSync(GLOBAL_AGENTS_FILE).size;
+  if (adapterBytes > 24_000) {
+    errors.push(`Global AGENTS.md exceeds 24,000 B Antigravity cap: ${adapterBytes} B`);
+  } else if (adapterBytes > 4_096) {
+    warnings.push(`Global AGENTS.md exceeds lean 4,096 B target: ${adapterBytes} B`);
+  }
+}
+
+// Check active persona & assurance skills do not re-introduce stale graphify or templates/ refs
+for (const skillName of ['pm', 'fe', 'be', 'qa', 'verification-contract', 'mutation-check', 'home-auditor']) {
+  const sFile = path.join(HOME_REPO, '06-skills', skillName, 'SKILL.md');
+  if (!fs.existsSync(sFile)) continue;
+  const sText = fs.readFileSync(sFile, 'utf8');
+  if (/engineering-standards\/templates\//.test(sText)) {
+    errors.push(`Stale templates path in 06-skills/${skillName}/SKILL.md (use 07-templates/project-docs/)`);
+  }
+  if (/~\/\.gemini\/config\/skills\//.test(sText)) {
+    errors.push(`Hardcoded ~/.gemini/config/skills/ path in 06-skills/${skillName}/SKILL.md`);
+  }
+  if (/\bgraphify\b/i.test(sText)) {
+    errors.push(`Stale 'graphify' reference in 06-skills/${skillName}/SKILL.md`);
+  }
+}
+
+// Check all ~/.gemini/config/agents/*.md for frontmatter and stale refs
+if (fs.existsSync(AGENTS_DIR)) {
+  for (const entry of fs.readdirSync(AGENTS_DIR, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    const aFile = path.join(AGENTS_DIR, entry.name);
+    const aText = fs.readFileSync(aFile, 'utf8');
+    const aMeta = parseFrontmatter(aText);
+    if (!aMeta || !aMeta.name || !aMeta.description) {
+      errors.push(`Agent definition missing required frontmatter (name/description): ${aFile}`);
+    }
+    if (/engineering-standards\/templates\//.test(aText)) {
+      errors.push(`Stale templates path in agent ${entry.name}`);
+    }
+    if (/\bgraphify\b/i.test(aText)) {
+      errors.push(`Stale 'graphify' reference in agent ${entry.name}`);
+    }
+  }
+}
+
+// Warn on unpinned @latest MCP server specs
+if (fs.existsSync(CFG_MCP_FILE)) {
+  try {
+    const mcpCfg = JSON.parse(fs.readFileSync(CFG_MCP_FILE, 'utf8'));
+    for (const [srv, spec] of Object.entries(mcpCfg?.mcpServers || {})) {
+      const joined = Array.isArray(spec?.args) ? spec.args.join(' ') : '';
+      if (/@latest\b/i.test(joined)) {
+        warnings.push(`Unpinned @latest MCP server version in mcp_config.json: ${srv}`);
+      }
+    }
+  } catch {
+    warnings.push(`Could not parse MCP config: ${CFG_MCP_FILE}`);
+  }
+}
+
+// Guard against stale "no Python installed" contradictions in active adapter / MEM-001
+const activeRuntimeDocs = [
+  { label: 'global AGENTS.md', file: GLOBAL_AGENTS_FILE },
+  { label: 'MEM-001', file: path.join(HOME_REPO, '04-memory', 'declarative', 'MEM-001-antigravity-windows-runtime.md') },
+];
+for (const doc of activeRuntimeDocs) {
+  if (!fs.existsSync(doc.file)) continue;
+  const txt = fs.readFileSync(doc.file, 'utf8');
+  if (/\b(?:no python installed|python is not installed)\b/i.test(txt)) {
+    errors.push(`Stale runtime contradiction ('no Python installed') in ${doc.label}`);
   }
 }
 

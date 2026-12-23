@@ -492,3 +492,391 @@ test('write-guard gates project .ei/ontology/*.json and .ei/workflows/*.json edi
   assert.equal(cacheRes.status, 0);
   assert.equal(cacheRes.stdout.trim(), '{}');
 });
+
+test('write-guard v2: blocks run_command secrets, project destructive git, .ei/config.json, and locked contracts', () => {
+  const secretToken = ['sk', 'abcdefghijklmnopqrstuvwxyz123456'].join('-');
+  const cmdSecret = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    cwd: 'C:\\backup\\Bu Ria',
+    toolCall: { id: 'wg2-1', name: 'run_command', args: { CommandLine: `echo ${secretToken} >> .env` } },
+  });
+  assert.equal(cmdSecret.status, 0);
+  assert.equal(JSON.parse(cmdSecret.stdout).decision, 'deny');
+
+  for (const gitCmd of ['git reset --hard HEAD~1', 'git checkout .', 'git clean -fd', 'git push --force origin main']) {
+    const res = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      cwd: 'C:\\backup\\Bu Ria',
+      toolCall: { id: 'wg2-git', name: 'run_command', args: { CommandLine: gitCmd } },
+    });
+    assert.equal(res.status, 0);
+    assert.equal(JSON.parse(res.stdout).decision, 'ask', `Expected ask for: ${gitCmd}`);
+  }
+
+  for (const rel of ['C:\\my-app\\.ei\\config.json', 'C:\\my-app\\.ei\\baseline\\snapshot.json']) {
+    const res = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'wg2-ei', name: 'edit_file', args: { Path: rel, Replacement: '{}' } },
+    });
+    assert.equal(JSON.parse(res.stdout).decision, 'ask');
+  }
+
+  const eiShell = runNode('scripts/hooks/write-guard.mjs', {
+    hookEventName: 'PreToolUse',
+    cwd: 'C:\\my-app',
+    toolCall: { id: 'wg2-eish', name: 'run_command', args: { CommandLine: 'sc C:/my-app/.ei/ontology/finance.json "{}"' } },
+  });
+  assert.equal(JSON.parse(eiShell.stdout).decision, 'ask');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-lock-'));
+  try {
+    const lockedPath = path.join(tmpDir, 'changes', 'feat-1', 'contract.md');
+    fs.mkdirSync(path.dirname(lockedPath), { recursive: true });
+    fs.writeFileSync(lockedPath, '---\nid: SC-01\nstatus: locked\n---\n# Contract\n', 'utf8');
+    const lockRes = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'wg2-lock', name: 'edit_file', args: { Path: lockedPath, Replacement: 'tampered' } },
+    });
+    assert.equal(JSON.parse(lockRes.stdout).decision, 'ask');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('test-witness v2: rejects build-indexes w/o --check, isolates targeted tests, checks exitCode/skipped, tracks run_command edits, logs UNVERIFIED_STOP', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-tw2-'));
+  try {
+    // 1. build-indexes without --check must NOT clear dirty state
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't1', name: 'edit_file', args: { Path: 'C:\\engineering-intelligence-home\\02-engineering-standards\\INDEX.md', Replacement: 'x' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't2', name: 'run_command', args: { CommandLine: 'node C:/engineering-intelligence-home/scripts/build-indexes.mjs' } },
+    });
+    const stopBuildWrite = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopBuildWrite.stdout).decision, 'continue');
+
+    // 2. build-indexes --check clears Home-only dirty state
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't3', name: 'run_command', args: { CommandLine: 'node C:/engineering-intelligence-home/scripts/build-indexes.mjs --check' } },
+    });
+    const stopCheckOk = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.deepEqual(JSON.parse(stopCheckOk.stdout), {});
+
+    // 3. Targeted unrelated test clears ONLY matching stem, leaves unmatched dirty
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't4', name: 'edit_file', args: { Path: 'C:\\app\\src\\auth.ts', Replacement: 'x' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't5', name: 'edit_file', args: { Path: 'C:\\app\\src\\tax.ts', Replacement: 'y' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't6', name: 'run_command', args: { CommandLine: 'node --test test/auth.test.ts' } },
+    });
+    const stopTaxStillDirty = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    const stopPayload = JSON.parse(stopTaxStillDirty.stdout);
+    assert.equal(stopPayload.decision, 'continue');
+    assert.match(stopPayload.reason, /tax\.ts/);
+    assert.doesNotMatch(stopPayload.reason, /auth\.ts/);
+
+    // 4. Non-zero exitCode (without input.error) must NOT clear dirty state
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      exitCode: 1,
+      toolCall: { id: 't7', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    const stopFailedExit = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopFailedExit.stdout).decision, 'continue');
+
+    // 5. Skipped tests warning prevents silent green clearing
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      result: { stdout: 'pass 5\nfail 0\nskipped 2\n' },
+      toolCall: { id: 't8', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    const stopSkipped = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.match(JSON.parse(stopSkipped.stdout).reason, /skipped_tests/);
+
+    // 6. continuationActive bounce records auditable UNVERIFIED_STOP entry
+    const bounce = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: true,
+    });
+    assert.deepEqual(JSON.parse(bounce.stdout), {});
+    const unverifiedLog = fs.readFileSync(path.join(tmpDir, 'scratch', 'unverified_stops.jsonl'), 'utf8');
+    assert.match(unverifiedLog, /tax\.ts/);
+
+    // 7. Mutating run_command sets dirty state even without write_file/edit_file
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't9', name: 'run_command', args: { CommandLine: 'npm test' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 't10', name: 'run_command', args: { CommandLine: 'Set-Content C:\\app\\src\\calc.js "1"' } },
+    });
+    const stopShellDirty = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopShellDirty.stdout).decision, 'continue');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Unit 2 hardening: scripts/ never docs-only, multi-runner weak receipts, SPEC-CONTRACT/waiver guard, failure-collector exitCode & cancel filter, unverified_stops aggregation', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-u2-'));
+  try {
+    // 1. Editing Home Repo script MUST NOT be cleared by validate-memory.mjs alone
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 'u2-1', name: 'edit_file', args: { Path: 'C:\\engineering-intelligence-home\\scripts\\hooks\\write-guard.mjs', Replacement: 'x' } },
+    });
+    runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      toolCall: { id: 'u2-2', name: 'run_command', args: { CommandLine: 'node C:/engineering-intelligence-home/scripts/validate-memory.mjs' } },
+    });
+    const stopAfterValidate = runNode('scripts/hooks/test-witness.mjs', {
+      hookEventName: 'Stop',
+      artifactDirectoryPath: tmpDir,
+      terminationReason: 'NO_TOOL_CALL',
+      continuationActive: false,
+    });
+    assert.equal(JSON.parse(stopAfterValidate.stdout).decision, 'continue', 'validate-memory alone must not clear Home scripts/');
+
+    // 2. Multi-runner weak receipts (playwright, dotnet, pytest, node --test)
+    for (const sampleOut of [
+      '0 passed (1.2s)',
+      'Total tests: 0',
+      'Passed: 3, Failed: 0, Skipped: 1',
+      'collected 0 items / no tests ran',
+      'ℹ tests 5\nℹ pass 4\nℹ skipped 1\n',
+    ]) {
+      const art = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-u2w-'));
+      try {
+        runNode('scripts/hooks/test-witness.mjs', {
+          hookEventName: 'PostToolUse',
+          artifactDirectoryPath: art,
+          toolCall: { id: 'w1', name: 'edit_file', args: { Path: 'C:\\app\\src\\a.js', Replacement: '1' } },
+        });
+        runNode('scripts/hooks/test-witness.mjs', {
+          hookEventName: 'PostToolUse',
+          artifactDirectoryPath: art,
+          result: { stdout: sampleOut },
+          toolCall: { id: 'w2', name: 'run_command', args: { CommandLine: 'npm test' } },
+        });
+        const stopW = runNode('scripts/hooks/test-witness.mjs', {
+          hookEventName: 'Stop',
+          artifactDirectoryPath: art,
+          terminationReason: 'NO_TOOL_CALL',
+          continuationActive: false,
+        });
+        assert.equal(JSON.parse(stopW.stdout).decision, 'continue', `Expected weak receipt block for: ${sampleOut}`);
+      } finally {
+        fs.rmSync(art, { recursive: true, force: true });
+      }
+    }
+
+    // 3. SPEC-CONTRACT.md locked vs unlocked + .qa/waivers/ + release-decision.json
+    const lockedSpec = path.join(tmpDir, 'docs', 'SPEC-CONTRACT.md');
+    const unlockedSpec = path.join(tmpDir, 'draft', 'SPEC-CONTRACT.md');
+    fs.mkdirSync(path.dirname(lockedSpec), { recursive: true });
+    fs.mkdirSync(path.dirname(unlockedSpec), { recursive: true });
+    fs.writeFileSync(lockedSpec, '---\nid: SC-9\nstatus: locked\n---\n', 'utf8');
+    fs.writeFileSync(unlockedSpec, '---\nid: SC-10\nstatus: draft\n---\n', 'utf8');
+
+    const lockRes = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'u2-l', name: 'edit_file', args: { Path: lockedSpec, Replacement: 'x' } },
+    });
+    assert.equal(JSON.parse(lockRes.stdout).decision, 'ask');
+
+    const unlockRes = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'u2-u', name: 'edit_file', args: { Path: unlockedSpec, Replacement: 'x' } },
+    });
+    assert.deepEqual(JSON.parse(unlockRes.stdout), {});
+
+    for (const qaPath of ['C:\\proj\\.qa\\waivers\\W-001.json', 'C:\\proj\\.qa\\release-decision.json']) {
+      const qr = runNode('scripts/hooks/write-guard.mjs', {
+        hookEventName: 'PreToolUse',
+        toolCall: { id: 'u2-q', name: 'write_file', args: { Path: qaPath, Content: '{}' } },
+      });
+      assert.equal(JSON.parse(qr.stdout).decision, 'ask', `Expected ask for ${qaPath}`);
+    }
+    const qaShell = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'u2-qsh', name: 'run_command', args: { CommandLine: 'Set-Content C:/proj/.qa/release-decision.json "ok"' } },
+    });
+    assert.equal(JSON.parse(qaShell.stdout).decision, 'ask');
+
+    // 4. failure-collector captures non-zero exitCode without input.error, skips context canceled
+    runNode('scripts/hooks/failure-collector.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      exitCode: 2,
+      result: { stdout: 'Boom: assertion failed' },
+      toolCall: { id: 'f1', name: 'run_command', args: { CommandLine: 'node --test' } },
+    });
+    runNode('scripts/hooks/failure-collector.mjs', {
+      hookEventName: 'PostToolUse',
+      artifactDirectoryPath: tmpDir,
+      error: 'Error: context canceled while shutting down dev server',
+      toolCall: { id: 'f2', name: 'run_command', args: { CommandLine: 'npm run dev' } },
+    });
+    const failLog = fs.readFileSync(path.join(tmpDir, 'scratch', 'session_failures.jsonl'), 'utf8').trim().split(/\r?\n/);
+    assert.equal(failLog.length, 1);
+    assert.match(failLog[0], /Exit code 2/);
+
+    // 5. aggregate-failures reports unverified_stops.jsonl counts
+    const brainRoot = path.join(tmpDir, 'brain');
+    const sessScratch = path.join(brainRoot, 'sess-1', 'scratch');
+    fs.mkdirSync(sessScratch, { recursive: true });
+    fs.writeFileSync(path.join(sessScratch, 'unverified_stops.jsonl'), '{"dirtyFiles":["a.js"]}\n{"dirtyFiles":["b.js"]}\n', 'utf8');
+    const agg = spawnSync('node', [path.join(HOME, 'scripts', 'aggregate-failures.mjs'), '--brain-dir', brainRoot, '--json'], { encoding: 'utf8' });
+    assert.equal(agg.status, 0);
+    const aggJson = JSON.parse(agg.stdout);
+    assert.equal(aggJson.unverifiedStops.totalStops, 2);
+    assert.equal(aggJson.unverifiedStops.sessionsWithStops, 1);
+
+    // 6. DEF-01: run_command locked SPEC-CONTRACT gated; prose "status: locked" in unlocked draft allowed; nested waiver gated
+    const lockCmdRes = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'd1-cmd', name: 'run_command', args: { CommandLine: `Set-Content "${lockedSpec}" "status: draft"` } },
+    });
+    assert.equal(JSON.parse(lockCmdRes.stdout).decision, 'ask', 'run_command mutating locked SPEC-CONTRACT must ask');
+
+    const proseDraft = path.join(tmpDir, 'draft', 'contract.md');
+    fs.writeFileSync(proseDraft, '---\nid: SC-PROSE\nstatus: draft\n---\nExample:\nstatus: locked\n', 'utf8');
+    const proseRes = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'd1-prose', name: 'edit_file', args: { Path: proseDraft, Replacement: 'ok' } },
+    });
+    assert.deepEqual(JSON.parse(proseRes.stdout), {}, 'Unlocked draft quoting status: locked in body must not false-positive');
+
+    const nestedWaiver = runNode('scripts/hooks/write-guard.mjs', {
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'd1-nw', name: 'write_file', args: { Path: 'C:\\proj\\.qa\\waivers\\2026\\W-01.json', Content: '{}' } },
+    });
+    assert.equal(JSON.parse(nestedWaiver.stdout).decision, 'ask');
+
+    // 7. DEF-03, DEF-04, DEF-05: scratch->app copy sets dirty; filtered test-name-pattern does not clear; prose "skip 1" does not FP
+    const artDef = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-def-'));
+    try {
+      runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: artDef,
+        toolCall: { id: 'd3', name: 'run_command', args: { CommandLine: 'cp scratch/patch.js C:/app/src/auth.js' } },
+      });
+      const stopD3 = runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'Stop',
+        artifactDirectoryPath: artDef,
+        terminationReason: 'NO_TOOL_CALL',
+        continuationActive: false,
+      });
+      assert.equal(JSON.parse(stopD3.stdout).decision, 'continue', 'DEF-03: copy from scratch to app must mark dirty');
+
+      // Filtered test run must not clear dirty Home script
+      runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: artDef,
+        toolCall: { id: 'd4a', name: 'edit_file', args: { Path: 'C:\\engineering-intelligence-home\\scripts\\hooks\\write-guard.mjs', Replacement: 'x' } },
+      });
+      runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: artDef,
+        toolCall: { id: 'd4b', name: 'run_command', args: { CommandLine: 'node --test --test-name-pattern="nonexistent" C:\\engineering-intelligence-home\\scripts\\test-home-system.mjs' } },
+      });
+      const stopD4 = runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'Stop',
+        artifactDirectoryPath: artDef,
+        terminationReason: 'NO_TOOL_CALL',
+        continuationActive: false,
+      });
+      assert.equal(JSON.parse(stopD4.stdout).decision, 'continue', 'DEF-04: filtered test run must not clear dirty files');
+
+      // Test title prose "should skip 1 invalid row" with 0 skipped must clear cleanly
+      runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: artDef,
+        result: { stdout: '✔ should skip 1 invalid row (0.4ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0\nℹ skipped 0\n' },
+        toolCall: { id: 'd5', name: 'run_command', args: { CommandLine: 'npm test' } },
+      });
+      const stopD5 = runNode('scripts/hooks/test-witness.mjs', {
+        hookEventName: 'Stop',
+        artifactDirectoryPath: artDef,
+        terminationReason: 'NO_TOOL_CALL',
+        continuationActive: false,
+      });
+      assert.deepEqual(JSON.parse(stopD5.stdout), {}, 'DEF-05: test title prose should not false-positive as skipped_tests');
+    } finally {
+      fs.rmSync(artDef, { recursive: true, force: true });
+    }
+
+    // 8. DEF-06: context canceled on non-dev command IS recorded in session_failures.jsonl
+    const failDef = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-fdef-'));
+    try {
+      runNode('scripts/hooks/failure-collector.mjs', {
+        hookEventName: 'PostToolUse',
+        artifactDirectoryPath: failDef,
+        error: 'DB timeout: context canceled',
+        toolCall: { id: 'd6', name: 'run_command', args: { CommandLine: 'node migrate.js' } },
+      });
+      const lines = fs.readFileSync(path.join(failDef, 'scratch', 'session_failures.jsonl'), 'utf8').trim().split(/\r?\n/);
+      assert.equal(lines.length, 1);
+      assert.match(lines[0], /context canceled/);
+    } finally {
+      fs.rmSync(failDef, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

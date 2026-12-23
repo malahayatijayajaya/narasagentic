@@ -169,4 +169,8 @@ if (CHECK_ONLY && outOfSync > 0) {
   process.exit(1);
 }
 
-console.log(`INDEX BUILD COMPLETE: ${prevs.length} prevention rules, ${incs.length} incidents, ${lessons.length} lessons, ${decMem.length + epiMem.length} memory records, ${projects.length} projects.`);
+if (CHECK_ONLY) {
+  console.log(`INDEX CHECK PASSED: ${prevs.length} prevention rules, ${incs.length} incidents, ${lessons.length} lessons, ${decMem.length + epiMem.length} memory records, ${projects.length} projects.`);
+} else {
+  console.log(`INDEX BUILD COMPLETE: ${prevs.length} prevention rules, ${incs.length} incidents, ${lessons.length} lessons, ${decMem.length + epiMem.length} memory records, ${projects.length} projects.`);
+}

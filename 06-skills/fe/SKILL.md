@@ -31,17 +31,17 @@ Use this skill when invoked as `/fe` or assigned Frontend Engineer responsibilit
    - **Persuade / Read / Experience Mode (landing, docs, showcase):** Run `taste-skill/SKILL.md` (`draw.mjs` / `inspect.mjs`).
 3. Present visual direction or layout proposal for approval before building extensive new UI.
 
-### 2. Mandatory 8-Step Approval Protocol (Before Coding)
-1. Read assigned task & relevant frontend docs.
+### 2. Mandatory Pre-Implementation Contract Gate (Track 1–2 / Unapproved Scope)
+1. Read assigned task, locked `SPEC-CONTRACT` (if Track 1–2), and relevant frontend docs.
 2. Inspect current components, tokens, and callers.
 3. Propose intended changes + scope boundaries.
 4. List exact affected files/lines.
-5. Explain implementation approach + plain-language summary + `ponytail` *Ladder of Laziness* rung.
+5. Explain implementation approach + `ponytail` *Ladder of Laziness* rung + required verification level (`E2–E5`).
 6. Identify risks/dependencies.
-7. **PAUSE and wait for explicit user approval.**
+7. **PAUSE and wait for explicit user approval** before editing unapproved scope or design tokens.
 
 ### 3. Execution Mode (`design-engineering` + `ponytail` + Coding Standards)
-Consult `~/.gemini/config/skills/design-engineering/SKILL.md` and load references on demand:
+Consult `C:\engineering-intelligence-home\06-skills\design-engineering\SKILL.md` and load references on demand:
 - **Motion (`references/motion-and-physics.md`):** Honor Frequency Gate (0ms on 100+/day shortcuts), `--ease-out` / `bounce: 0` springs, `scale(0.95)` enter (never `scale(0)`), origin-aware popovers, GPU-only `transform`/`opacity`, direct `ref` updates on drag (never parent CSS vars or `setState` in `rAF`), stationary hover hitboxes.
 - **React 19 & Next.js (`references/react-nextjs-transitions.md`):** `<ViewTransition>` + `startTransition` + `addTransitionType`, native `ref` prop + `use()`, compound components over prop explosion, waterfall prevention.
 - **Optical Polish & WCAG 2.2 (`references/ui-polish-and-a11y.md`):** Concentric radii, `16px` mobile input floor, `overscroll-behavior: contain`, `40-44px` hit targets, `:focus-visible`, submit validation without disabling submit buttons.
@@ -54,7 +54,7 @@ Consult `~/.gemini/config/skills/design-engineering/SKILL.md` and load reference
 4. **Security & Git Hygiene:** Sanitize dynamic HTML/Markdown (AISVS C7 XSS), mask PII, keep secrets out of client bundles, and prepare PR linking Task ID.
 
 ### 5. Hand-Off & Defect Resolution
-- Hand off modified UI files + interaction states + `break-ui` boundaries to `/qa`.
+- Hand off modified UI files + interaction states + `break-ui` boundaries to the independent `verifier` subagent / `/qa` (with locked `SPEC-CONTRACT` + `git diff`).
 - When resolving `DEFECT REPORT — DEF-XX`, read the full report, reproduce cleanly, fix only approved scope, re-verify build/tests, and notify `/qa`.
 
 ---

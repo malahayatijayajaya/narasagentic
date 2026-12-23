@@ -13,15 +13,41 @@ function redact(str) {
     .slice(0, 400);
 }
 
-export function processFailureEvent(input) {
-  const err = input?.error ? String(input.error).trim() : '';
-  const artifactDir = input?.artifactDirectoryPath ? String(input.artifactDirectoryPath) : '';
+function extractFailureText(input) {
+  const directErr = input?.error ? String(input.error).trim() : '';
+  const exitCandidates = [input?.exitCode, input?.result?.exitCode, input?.toolResult?.exitCode];
+  const nonZeroExit = exitCandidates.find((code) => typeof code === 'number' && code !== 0);
+  const out = String(input?.result?.stdout || input?.result?.output || input?.output || '');
+  const exitMatch = out.match(/Command exited with code ([1-9]\d*)/i) || out.match(/^exit status ([1-9]\d*)/im);
 
-  if (err && artifactDir) {
+  let errText = directErr;
+  if (!errText && nonZeroExit !== undefined) {
+    const snippet = out.trim().slice(0, 260);
+    errText = snippet ? `Exit code ${nonZeroExit}: ${snippet}` : `Exit code ${nonZeroExit}`;
+  } else if (!errText && exitMatch) {
+    const snippet = out.trim().slice(0, 260);
+    errText = snippet ? `Exit code ${exitMatch[1]}: ${snippet}` : `Exit code ${exitMatch[1]}`;
+  }
+  return errText;
+}
+
+function isExpectedCancellation(cmd, errText) {
+  if (/^\s*(?:error:\s*)?task killed\s*$/i.test(errText) || /\btask killed by user\b/i.test(errText)) return true;
+  if (/\bcontext canceled\b/i.test(errText) && /\b(?:dev|start|serve|watch|vite|next\s+dev)\b/i.test(cmd)) {
+    return true;
+  }
+  return false;
+}
+
+export function processFailureEvent(input) {
+  const err = extractFailureText(input);
+  const artifactDir = input?.artifactDirectoryPath ? String(input.artifactDirectoryPath) : '';
+  const tool = input.toolCall || {};
+  const cmd = tool.args && tool.args.CommandLine ? tool.args.CommandLine : '';
+
+  if (err && !isExpectedCancellation(cmd, err) && artifactDir) {
     const scratchDir = path.join(artifactDir, 'scratch');
     fs.mkdirSync(scratchDir, { recursive: true });
-    const tool = input.toolCall || {};
-    const cmd = tool.args && tool.args.CommandLine ? tool.args.CommandLine : '';
     const record = {
       timestamp: new Date().toISOString(),
       cwd: input.cwd || '',
