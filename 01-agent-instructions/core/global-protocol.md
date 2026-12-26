@@ -36,6 +36,7 @@ Before creating or modifying project or canonical Home Repo files:
 ---
 
 6. **EI Intake & Post-Change Sync (`STD-EI-001`):** For **`ownership: solo` `Track 2` projects (including greenfield repos where `.ei/` does not exist yet)**, initialize `<repo>/.ei/` via `ei init` at intake, map business entities/rules/workflows (`ONT-*`, `RULE-*`, `WF-*`) separately from narrative `docs/`, render `docs/ontology/` via `ei render-docs`, and pass `ei validate --strict` before milestone sign-off. When `.ei/` already exists on `Track 1–2`, run `ei validate`, `ei update`, and `ei render-docs` after changes (`Track 0` and **`shared`/`external`** repos without team opt-in: skip `.ei/`).
+7. **Doc-Creation Interrogation Gate (Anti-Cognitive Debt):** Never create any new planning, spec, design, architecture, or proposal document (`PRD`, `TRD`, `ADR`, `WBS`, `spec-delta`, `SPEC-CONTRACT`, `proposal`, ontology docs, plans) before: (a) completing at least 1 round of 3–5 targeted questions covering scope/non-goals, trade-offs, edge cases/failure modes, and constraints/ownership; and (b) presenting a concise **Decision Brief** (≤12 lines of decisions + open assumptions) approved explicitly by the human. *Escape hatch:* skip only when the user explicitly requests drafting directly (e.g. *"draft directly"* / *"skip Q&A"*), for mechanical logs (`LOG.md`), or `Track 0` (1–2 non-critical files).
 
 ---
 

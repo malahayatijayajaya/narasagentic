@@ -23,7 +23,7 @@ Use this skill when invoked as `/pm` or coordinating planning, documentation, ta
 ## Operational Workflow
 
 ### 1. Planning Mode — Discovery & Scale-Proportional Docs
-1. **Edge-Case Interrogation & Zero-Assumption Protocol:** Stress-test edge cases, boundaries, concurrency, and failure modes before locking specs. If a business rule, formula, validation constraint, or data model is unstated, **STOP** and ask (1) what is missing, (2) why it matters, and (3) 2-3 viable options.
+1. **Doc-Creation Interrogation Gate & Zero-Assumption Protocol:** Never create any new `PRD`, `TRD`, `ADR`, `WBS`, `spec-delta`, `proposal`, or planning doc before running at least 1 round of 3–5 targeted questions (scope/non-goals, trade-offs, edge cases/failure modes, constraints/ownership), summarizing agreed choices in a **Decision Brief** (≤12 lines), and receiving explicit approval to write (unless the user explicitly asks to draft directly). If a business rule, formula, validation constraint, or data model is unstated, **STOP** and ask (1) what is missing, (2) why it matters, and (3) 2-3 viable options.
 2. **Scale-Proportional Documentation (`engineering-standards`):**
    - Respect the **Legacy Repo Clause**: inside an existing repo, preserve its established `docs/` structure unless asked to migrate.
    - For new projects, scaffold `docs/01-foundation/` .. `05-operations/` proportionally to complexity (lean simplicity & scalability first; add `04-specifications/` or ADRs only when justified).

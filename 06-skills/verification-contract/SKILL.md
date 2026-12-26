@@ -14,6 +14,7 @@ Prevents post-hoc redefinition of success and forces every completion claim to c
 - **Track 0 (low-risk 1–2 file non-critical edit):** Inline 3-line contract only (`Goal / Invariant / Verify Command`) — skip `contract.md` file.
 - **Track 1 (brownfield feature/bugfix/refactor):** Create `changes/<change-id>/contract.md` (`status: locked` once human approves, before code edits). On `ownership: shared | external` repos, store `contract.md` in your local overlay (`~/.gemini/agent-overlays/<repo-slug>/`) instead of committing it to the team repo.
 - **Track 2 / High-Risk (API, DB schema, migrations, money, auth/authz, Home Repo `scripts/`/`hooks/`):** Mandatory locked `contract.md` (local overlay on `shared`/`external` repos) + fresh-context `verifier` subagent before sign-off.
+- **Ask-Before-Write (Anti-Cognitive Debt):** Before creating a new `contract.md`, run at least 1 Q&A round confirming non-goals, critical edge cases, and trade-offs (plus a ≤12-line Decision Brief) unless the user explicitly asks to draft directly.
 
 ## 2. Pre-Implementation `SPEC-CONTRACT` Format
 ```markdown

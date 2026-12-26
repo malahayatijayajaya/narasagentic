@@ -12,6 +12,7 @@
 3. **Project Overrides** — repo `AGENTS.md` / `stack_notes` (never overrides #1).
 4. **Observed Code & Executed Tests (`actual`/`verified`)** — code shows what *is*; tests prove tested scope only.
 5. **AI Inferences** — lowest; never invent unstated business rules (`unknown` → stop & ask: missing / impact / 2–3 options).
+- **Doc-Creation Gate:** Ask 3–5 sharp questions (non-goals, trade-offs, edge cases, constraints) + ≤12-line Decision Brief before creating **any** new planning/spec/ADR/proposal/`SPEC-CONTRACT` doc (skip only if user explicitly asks to draft directly, `LOG.md`, or `Track 0`).
 
 ## 3. Tracks, Roles & Evidence-Based Completion (`E0–E5`)
 - **Tracks:** `Track 0` (1–2 non-critical files: inline check + `E3` receipt) · `Track 1` (brownfield: `SPEC-CONTRACT` + `E3–E4`) · `Track 2` / API / DB / money / auth / Home `scripts/` (locked `SPEC-CONTRACT` + fresh-context `verifier` subagent + diff `mutation-check`, `E5`).
