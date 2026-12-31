@@ -6,8 +6,46 @@ export function parseFrontmatter(content) {
   const block = normalized.slice(4, end);
   const meta = {};
   let currentListKey = null;
+  let blockKey = null;
+  let blockFold = false;
+  let blockIndent = null;
+  let blockLines = [];
+  const flushBlock = () => {
+    if (!blockKey) return;
+    if (blockFold) {
+      const paras = [];
+      let cur = [];
+      for (const l of blockLines) {
+        if (!l.trim()) {
+          if (cur.length) { paras.push(cur.join(' ')); cur = []; }
+        } else {
+          cur.push(l.trim());
+        }
+      }
+      if (cur.length) paras.push(cur.join(' '));
+      meta[blockKey] = paras.join('\n');
+    } else {
+      meta[blockKey] = blockLines.join('\n').trimEnd();
+    }
+    blockKey = null;
+    blockIndent = null;
+    blockLines = [];
+  };
   for (const rawLine of block.split('\n')) {
     const line = rawLine.trimEnd();
+    if (blockKey) {
+      if (!line.trim()) {
+        blockLines.push('');
+        continue;
+      }
+      const indentMatch = line.match(/^([ \t]+)/);
+      if (indentMatch) {
+        if (blockIndent === null) blockIndent = indentMatch[1].length;
+        blockLines.push(line.slice(Math.min(blockIndent, indentMatch[1].length)));
+        continue;
+      }
+      flushBlock();
+    }
     if (!line.trim() || line.trim().startsWith('#')) continue;
     if (line.startsWith('  - ') || line.startsWith('- ')) {
       if (currentListKey) {
@@ -21,7 +59,11 @@ export function parseFrontmatter(content) {
     const key = line.slice(0, colon).trim();
     const val = line.slice(colon + 1).trim();
     currentListKey = null;
-    if (val === '' || val === '[]') {
+    if (val === '>' || val === '>-' || val === '|' || val === '|-') {
+      blockKey = key;
+      blockFold = val.startsWith('>');
+      blockLines = [];
+    } else if (val === '' || val === '[]') {
       meta[key] = [];
       if (val === '') currentListKey = key;
     } else if (val.startsWith('[') && val.endsWith(']')) {
@@ -34,5 +76,6 @@ export function parseFrontmatter(content) {
       meta[key] = val.replace(/^["']|["']$/g, '');
     }
   }
+  flushBlock();
   return meta;
 }

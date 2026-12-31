@@ -3,6 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export function applyMutant(src, target, sub) {
+  const normSrc = String(src).replace(/\r\n/g, '\n');
+  const normTarget = String(target).replace(/\r\n/g, '\n');
+  const next = normSrc.replace(normTarget, () => sub);
+  return { matched: next !== normSrc, next };
+}
 
 const HOME = path.resolve(import.meta.dirname, '..');
 const INSTALLED_AGENTS = path.join(os.homedir(), '.gemini', 'config', 'AGENTS.md');
@@ -29,38 +37,52 @@ function runMutationChecks() {
     fs.mkdirSync(path.join(tmpDir, 'hooks'), { recursive: true });
     fs.copyFileSync(path.join(HOME, 'scripts', 'hooks', 'workspace-mode.mjs'), path.join(tmpDir, 'hooks', 'workspace-mode.mjs'));
     const patchedValidator = path.join(tmpDir, 'val-mut.mjs');
-    fs.writeFileSync(
-      patchedValidator,
-      mutScript.replace(/^const HOME_REPO = .*$/m, `const HOME_REPO = ${JSON.stringify(mutRepo)};`)
+    const valPatch = applyMutant(
+      mutScript,
+      'const HOME_REPO = path.resolve(import.meta.dirname, \'..\');',
+      `const HOME_REPO = ${JSON.stringify(mutRepo)};`
     );
+    const valPatchAlt = valPatch.matched
+      ? valPatch
+      : applyMutant(
+          mutScript,
+          mutScript.match(/^const HOME_REPO = .*$/m)?.[0] || '__NO_MATCH__',
+          `const HOME_REPO = ${JSON.stringify(mutRepo)};`
+        );
+    if (!valPatchAlt.matched) {
+      mutants.push({ id: 'MUT-01', name: 'validate-memory: proposal marked validated rejected (MUTANT TARGET NOT FOUND)', killed: false });
+      mutants.push({ id: 'MUT-02', name: 'validate-memory: broken link inside 06-skills/ detected (MUTANT TARGET NOT FOUND)', killed: false });
+    } else {
+      fs.writeFileSync(patchedValidator, valPatchAlt.next);
 
-    // MUT-01: Governance bypass (proposal marked validated inside proposals/)
-    fs.writeFileSync(
-      path.join(mutRepo, '11-change-management', 'proposals', 'PROP-MUT-001.md'),
-      '---\nid: PROP-MUT-001\ntitle: "M"\ntype: proposal\nstatus: validated\ncreated_at: 2026-12-16\n---\n# Bad Status\n'
-    );
-    const res1 = runNode(patchedValidator);
-    mutants.push({
-      id: 'MUT-01',
-      name: 'validate-memory: proposal marked validated rejected',
-      killed: res1.status !== 0 && /Governance violation/.test(res1.stderr),
-    });
+      // MUT-01: Governance bypass (proposal marked validated inside proposals/)
+      fs.writeFileSync(
+        path.join(mutRepo, '11-change-management', 'proposals', 'PROP-MUT-001.md'),
+        '---\nid: PROP-MUT-001\ntitle: "M"\ntype: proposal\nstatus: validated\ncreated_at: 2026-12-16\n---\n# Bad Status\n'
+      );
+      const res1 = runNode(patchedValidator);
+      mutants.push({
+        id: 'MUT-01',
+        name: 'validate-memory: proposal marked validated rejected',
+        killed: res1.status !== 0 && /Governance violation/.test(res1.stderr),
+      });
 
-    // MUT-02: Broken relative link inside 06-skills/
-    fs.writeFileSync(
-      path.join(mutRepo, '11-change-management', 'proposals', 'PROP-MUT-001.md'),
-      '---\nid: PROP-MUT-001\ntitle: "M"\ntype: proposal\nstatus: proposed\ncreated_at: 2026-12-16\n---\n# Clean\n'
-    );
-    fs.writeFileSync(
-      path.join(mutRepo, '06-skills', 'demo', 'SKILL.md'),
-      '[dead](../missing-skill/SKILL.md)\n'
-    );
-    const res2 = runNode(patchedValidator);
-    mutants.push({
-      id: 'MUT-02',
-      name: 'validate-memory: broken link inside 06-skills/ detected',
-      killed: res2.status !== 0 && /Broken relative link/.test(res2.stderr),
-    });
+      // MUT-02: Broken relative link inside 06-skills/
+      fs.writeFileSync(
+        path.join(mutRepo, '11-change-management', 'proposals', 'PROP-MUT-001.md'),
+        '---\nid: PROP-MUT-001\ntitle: "M"\ntype: proposal\nstatus: proposed\ncreated_at: 2026-12-16\n---\n# Clean\n'
+      );
+      fs.writeFileSync(
+        path.join(mutRepo, '06-skills', 'demo', 'SKILL.md'),
+        '[dead](../missing-skill/SKILL.md)\n'
+      );
+      const res2 = runNode(patchedValidator);
+      mutants.push({
+        id: 'MUT-02',
+        name: 'validate-memory: broken link inside 06-skills/ detected',
+        killed: res2.status !== 0 && /Broken relative link/.test(res2.stderr),
+      });
+    }
 
     // Prepare isolated hook copies for real sabotage mutants
     const origWg = fs.readFileSync(path.join(HOME, 'scripts', 'hooks', 'write-guard.mjs'), 'utf8');
@@ -164,24 +186,80 @@ function runMutationChecks() {
     });
 
     // MUT-08: Sabotage aggregate-failures recurrence threshold logic
-    const brokenAgg = fs
-      .readFileSync(path.join(HOME, 'scripts', 'aggregate-failures.mjs'), 'utf8')
-      .replace('promoteCandidate: g.count >= threshold', 'promoteCandidate: false');
-    const mutAggDir = path.join(tmpDir, 'agg-mut');
-    fs.mkdirSync(path.join(mutAggDir, 'scripts'), { recursive: true });
-    fs.writeFileSync(path.join(mutAggDir, 'scripts', 'aggregate-failures.mjs'), brokenAgg);
-    const brokenTest = origHomeTest.replace(
-      "[path.join(HOME, 'scripts', 'aggregate-failures.mjs')",
-      `[${JSON.stringify(path.join(mutAggDir, 'scripts', 'aggregate-failures.mjs'))}`
-    );
-    const mutTestPath = path.join(mutAggDir, 'test-mut.mjs');
-    fs.writeFileSync(mutTestPath, brokenTest);
-    const res8 = spawnSync('node', ['--test', '--test-name-pattern=aggregator', mutTestPath], { encoding: 'utf8' });
-    mutants.push({
-      id: 'MUT-08',
-      name: 'aggregate-failures: recurrence threshold sabotaged',
-      killed: res8.status !== 0,
-    });
+    const aggSrc = fs.readFileSync(path.join(HOME, 'scripts', 'aggregate-failures.mjs'), 'utf8');
+    const m08 = applyMutant(aggSrc, 'promoteCandidate: g.count >= threshold', 'promoteCandidate: false');
+    if (!m08.matched) {
+      mutants.push({ id: 'MUT-08', name: 'aggregate-failures: recurrence threshold sabotaged (MUTANT TARGET NOT FOUND)', killed: false });
+    } else {
+      const mutAggDir = path.join(tmpDir, 'agg-mut');
+      fs.mkdirSync(path.join(mutAggDir, 'scripts', 'hooks'), { recursive: true });
+      fs.writeFileSync(path.join(mutAggDir, 'scripts', 'aggregate-failures.mjs'), m08.next);
+      fs.writeFileSync(path.join(mutAggDir, 'scripts', 'hooks', 'failure-collector.mjs'), origFc);
+      const brokenTest = origHomeTest.replace(
+        "[path.join(HOME, 'scripts', 'aggregate-failures.mjs')",
+        `[${JSON.stringify(path.join(mutAggDir, 'scripts', 'aggregate-failures.mjs'))}`
+      );
+      const mutTestPath = path.join(mutAggDir, 'test-mut.mjs');
+      fs.writeFileSync(mutTestPath, brokenTest);
+      const res8 = spawnSync('node', ['--test', '--test-name-pattern=aggregator', mutTestPath], { encoding: 'utf8' });
+      mutants.push({
+        id: 'MUT-08',
+        name: 'aggregate-failures: recurrence threshold sabotaged',
+        killed: res8.status !== 0 && !/ERR_MODULE_NOT_FOUND/.test(`${res8.stdout}\n${res8.stderr}`),
+      });
+    }
+
+    // MUT-15: Sabotage run-regression.mjs footer nonce verification
+    const regSrc = fs.readFileSync(path.join(HOME, 'scripts', 'run-regression.mjs'), 'utf8');
+    const m15 = applyMutant(regSrc, "if (lines[lines.length - 5] !== `${MARKER} END id=${nonce} ===`) {", 'if (false) {');
+    if (!m15.matched) {
+      mutants.push({ id: 'MUT-15', name: 'run-regression: footer nonce check sabotaged (MUTANT TARGET NOT FOUND)', killed: false });
+    } else {
+      const mutRegDir = path.join(tmpDir, 'reg-mut');
+      fs.mkdirSync(path.join(mutRegDir, 'scripts', 'git-hooks'), { recursive: true });
+      fs.mkdirSync(path.join(mutRegDir, 'scripts', 'hooks'), { recursive: true });
+      fs.writeFileSync(path.join(mutRegDir, 'scripts', 'run-regression.mjs'), m15.next);
+      fs.copyFileSync(path.join(HOME, 'scripts', 'git-hooks', 'check-git-hooks.mjs'), path.join(mutRegDir, 'scripts', 'git-hooks', 'check-git-hooks.mjs'));
+      fs.writeFileSync(path.join(mutRegDir, 'scripts', 'hooks', 'write-guard.mjs'), origWg);
+      fs.writeFileSync(path.join(mutRegDir, 'scripts', 'hooks', 'workspace-mode.mjs'), origWm);
+      const t15 = origHomeTest
+        .replaceAll("path.join(HOME, 'scripts', 'run-regression.mjs')", JSON.stringify(path.join(mutRegDir, 'scripts', 'run-regression.mjs')))
+        .replaceAll("path.join(HOME, 'scripts', 'git-hooks', 'check-git-hooks.mjs')", JSON.stringify(path.join(mutRegDir, 'scripts', 'git-hooks', 'check-git-hooks.mjs')));
+      const t15Path = path.join(mutRegDir, 'scripts', 'test-mut15.mjs');
+      fs.writeFileSync(t15Path, t15);
+      const r15 = spawnSync('node', ['--test', '--test-name-pattern=CHG-2026-015', t15Path], { encoding: 'utf8' });
+      mutants.push({
+        id: 'MUT-15',
+        name: 'run-regression: footer nonce check sabotaged',
+        killed: r15.status !== 0 && !/ERR_MODULE_NOT_FOUND/.test(`${r15.stdout}\n${r15.stderr}`),
+      });
+    }
+
+    // MUT-16: Sabotage check-git-hooks.mjs pre-commit secret literal scan
+    const ghSrc = fs.readFileSync(path.join(HOME, 'scripts', 'git-hooks', 'check-git-hooks.mjs'), 'utf8');
+    const m16 = applyMutant(ghSrc, 'if (SECRET_PATTERNS.some((re) => re.test(added))) {', 'if (false) {');
+    if (!m16.matched) {
+      mutants.push({ id: 'MUT-16', name: 'check-git-hooks: pre-commit secret scan sabotaged (MUTANT TARGET NOT FOUND)', killed: false });
+    } else {
+      const mutGhDir = path.join(tmpDir, 'gh-mut');
+      fs.mkdirSync(path.join(mutGhDir, 'scripts', 'git-hooks'), { recursive: true });
+      fs.mkdirSync(path.join(mutGhDir, 'scripts', 'hooks'), { recursive: true });
+      fs.writeFileSync(path.join(mutGhDir, 'scripts', 'git-hooks', 'check-git-hooks.mjs'), m16.next);
+      fs.copyFileSync(path.join(HOME, 'scripts', 'run-regression.mjs'), path.join(mutGhDir, 'scripts', 'run-regression.mjs'));
+      fs.writeFileSync(path.join(mutGhDir, 'scripts', 'hooks', 'write-guard.mjs'), origWg);
+      fs.writeFileSync(path.join(mutGhDir, 'scripts', 'hooks', 'workspace-mode.mjs'), origWm);
+      const t16 = origHomeTest
+        .replaceAll("path.join(HOME, 'scripts', 'run-regression.mjs')", JSON.stringify(path.join(mutGhDir, 'scripts', 'run-regression.mjs')))
+        .replaceAll("path.join(HOME, 'scripts', 'git-hooks', 'check-git-hooks.mjs')", JSON.stringify(path.join(mutGhDir, 'scripts', 'git-hooks', 'check-git-hooks.mjs')));
+      const t16Path = path.join(mutGhDir, 'scripts', 'test-mut16.mjs');
+      fs.writeFileSync(t16Path, t16);
+      const r16 = spawnSync('node', ['--test', '--test-name-pattern=CHG-2026-015', t16Path], { encoding: 'utf8' });
+      mutants.push({
+        id: 'MUT-16',
+        name: 'check-git-hooks: pre-commit secret scan sabotaged',
+        killed: r16.status !== 0 && !/ERR_MODULE_NOT_FOUND/.test(`${r16.stdout}\n${r16.stderr}`),
+      });
+    }
 
     // MUT-09..13: EI extractor + validator real mutants
     const origEiDir = path.join(HOME, 'scripts', 'ei');
@@ -298,4 +376,9 @@ function main() {
   process.exit(overallPass ? 0 : 1);
 }
 
-main();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+if (isDirectRun) {
+  main();
+}

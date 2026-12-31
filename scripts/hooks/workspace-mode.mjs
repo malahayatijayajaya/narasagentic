@@ -53,7 +53,7 @@ const TEAM_GOVERNANCE_PREFIXES = [
   '.github/codeowners',
 ];
 
-function decodeSafe(p) {
+export function decodeSafe(p) {
   let decoded = String(p || '');
   for (let i = 0; i < 2; i++) {
     try {
@@ -194,9 +194,12 @@ function readGitOriginRemote(rootDir) {
   }
 }
 
-function findNearestRepoRoot(targetPath) {
+function findNearestRepoRoot(targetPath, baseDir = '') {
   if (!targetPath) return null;
-  let dir = String(targetPath);
+  const decoded = decodeSafe(targetPath).trim();
+  if (!decoded) return null;
+  const isAbs = /^[a-zA-Z]:/.test(decoded) || decoded.startsWith('\\\\') || decoded.startsWith('/');
+  let dir = isAbs ? path.resolve(decoded) : path.resolve(baseDir || process.cwd(), decoded);
   try {
     if (fs.existsSync(dir) && fs.statSync(dir).isFile()) {
       dir = path.dirname(dir);
@@ -309,7 +312,7 @@ export function resolveWorkspaceMode(targetPath, opts = {}) {
     return result;
   }
 
-  const repoRoot = findNearestRepoRoot(targetPath);
+  const repoRoot = findNearestRepoRoot(targetPath, opts.baseDir);
   if (repoRoot) {
     const markers = detectTeamMarkers(repoRoot);
     if (markers.length > 0) {

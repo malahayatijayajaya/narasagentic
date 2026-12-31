@@ -736,3 +736,144 @@ test('Shared / Guest Repo Mode: resolver, nested repos, team markers, remote det
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('CHG-2026-015: run-regression nonce receipts and git-hooks (secret/branch/force)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-reg-gh-'));
+  const regScript = path.join(HOME, 'scripts', 'run-regression.mjs');
+  const ghScript = path.join(HOME, 'scripts', 'git-hooks', 'check-git-hooks.mjs');
+  try {
+    const repo = path.join(tmpDir, 'repo');
+    fs.mkdirSync(repo, { recursive: true });
+    const gitExec = (args, input) => spawnSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: repo, encoding: 'utf8', input });
+    assert.equal(gitExec(['init', '-b', 'main']).status, 0);
+    gitExec(['config', 'user.email', 'test@example.com']);
+    gitExec(['config', 'user.name', 'Test User']);
+    fs.writeFileSync(path.join(repo, 'ok.txt'), 'hello\n');
+    gitExec(['add', 'ok.txt']);
+    assert.equal(gitExec(['commit', '-m', 'init']).status, 0);
+    const headSha = gitExec(['rev-parse', 'HEAD']).stdout.trim();
+
+    // 1. Clean receipt passes verify
+    const receiptPath = path.join(tmpDir, 'receipt.txt');
+    const runOk = spawnSync('node', [regScript, '--out', receiptPath, '--', 'node', '-e', 'process.exit(0)'], { cwd: repo, encoding: 'utf8' });
+    assert.equal(runOk.status, 0);
+    const verOk = spawnSync('node', [regScript, '--verify', receiptPath, '--head', headSha, '--require-clean'], { cwd: repo, encoding: 'utf8' });
+    assert.equal(verOk.status, 0);
+
+    // 2. Missing --head exits 2
+    const verNoHead = spawnSync('node', [regScript, '--verify', receiptPath, '--head'], { encoding: 'utf8' });
+    assert.equal(verNoHead.status, 2);
+
+    // 3. Tampered receipt & corrupted footer nonce fail verify
+    const tampered = fs.readFileSync(receiptPath, 'utf8').replace('[exit code: 0]', '[exit code: 1]');
+    const tamperedPath = path.join(tmpDir, 'tampered.txt');
+    fs.writeFileSync(tamperedPath, tampered);
+    const verBad = spawnSync('node', [regScript, '--verify', tamperedPath, '--head', headSha], { encoding: 'utf8' });
+    assert.notEqual(verBad.status, 0);
+
+    const badNonce = fs.readFileSync(receiptPath, 'utf8').replace(/END id=[0-9a-f]{16}/, 'END id=0000000000000000');
+    const badNoncePath = path.join(tmpDir, 'bad-nonce.txt');
+    fs.writeFileSync(badNoncePath, badNonce);
+    const verNonce = spawnSync('node', [regScript, '--verify', badNoncePath, '--head', headSha], { encoding: 'utf8' });
+    assert.notEqual(verNonce.status, 0);
+
+    // 4. pre-commit blocks non-ASCII secret filename and literal token (without leaking value)
+    fs.mkdirSync(path.join(repo, 'café'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'café', '.env'), 'FOO=bar\n');
+    gitExec(['add', 'café/.env']);
+    const pcFile = spawnSync('node', [ghScript, '--staged'], { cwd: repo, encoding: 'utf8' });
+    assert.equal(pcFile.status, 1);
+    assert.match(pcFile.stderr, /secret-filename:/);
+    gitExec(['reset', 'HEAD', '--', 'café/.env']);
+
+    const fakeTok = 'ghp_' + 'A'.repeat(24);
+    fs.writeFileSync(path.join(repo, 'leak.txt'), `token=${fakeTok}\n`);
+    gitExec(['add', 'leak.txt']);
+    const pcTok = spawnSync('node', [ghScript, '--staged'], { cwd: repo, encoding: 'utf8' });
+    assert.equal(pcTok.status, 1);
+    assert.equal(pcTok.stderr.includes(fakeTok), false);
+    gitExec(['reset', 'HEAD', '--', 'leak.txt']);
+
+    // 5. pre-push blocks direct push to main & branch deletion
+    const zero = '0'.repeat(40);
+    const ppMain = spawnSync('node', [ghScript, '--pre-push'], {
+      cwd: repo, encoding: 'utf8', input: `refs/heads/main ${headSha} refs/heads/main ${zero}\n`,
+    });
+    assert.equal(ppMain.status, 1);
+    assert.match(ppMain.stderr, /protected branch/);
+
+    const ppDel = spawnSync('node', [ghScript, '--pre-push'], {
+      cwd: repo, encoding: 'utf8', input: `(delete) ${zero} refs/heads/feature ${headSha}\n`,
+    });
+    assert.equal(ppDel.status, 1);
+    assert.match(ppDel.stderr, /branch deletion/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('CHG-2026-016: Unified decodeSafe, frontmatter block scalars, applyMutant, and aggregate shutdown filter', async () => {
+  const { pathToFileURL } = await import('node:url');
+  const { decodeSafe } = await import(pathToFileURL(path.join(HOME, 'scripts', 'hooks', 'workspace-mode.mjs')).href);
+  const { parseFrontmatter } = await import(pathToFileURL(path.join(HOME, 'scripts', 'frontmatter.mjs')).href);
+  const { applyMutant } = await import(pathToFileURL(path.join(HOME, 'scripts', 'self-eval.mjs')).href);
+
+  assert.equal(decodeSafe('%252e%252e/00-governance/a.md'), '../00-governance/a.md');
+  assert.equal(decodeSafe('%ZZinvalid'), '%ZZinvalid');
+
+  const fm = parseFrontmatter([
+    '---',
+    'id: TEST-001',
+    'summary: >-',
+    '  Line one',
+    '  line two.',
+    '',
+    '  Para two.',
+    'notes: |',
+    '  Alpha',
+    '    Indented',
+    'tags: [a, b]',
+    '---',
+    '# Body',
+  ].join('\n'));
+  assert.equal(fm.id, 'TEST-001');
+  assert.equal(fm.summary, 'Line one line two.\nPara two.');
+  assert.equal(fm.notes, 'Alpha\n  Indented');
+  assert.deepEqual(fm.tags, ['a', 'b']);
+
+  const hit = applyMutant('a\r\nb\r\nc', 'b\nc', 'B\n$&');
+  assert.equal(hit.matched, true);
+  assert.equal(hit.next, 'a\nB\n$&');
+  const miss = applyMutant('a\nb\nc', 'missing', 'x');
+  assert.equal(miss.matched, false);
+  assert.equal(miss.next, 'a\nb\nc');
+
+  const tmpBrain = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-agg-noise-'));
+  try {
+    const s1 = path.join(tmpBrain, 'sess-1', 'scratch');
+    fs.mkdirSync(s1, { recursive: true });
+    fs.writeFileSync(
+      path.join(s1, 'session_failures.jsonl'),
+      [
+        JSON.stringify({ timestamp: '2026-12-23T01:00:00Z', cwd: 'C:\\proj', command: 'npm run start', error: 'context canceled' }),
+        JSON.stringify({ timestamp: '2026-12-23T01:01:00Z', cwd: 'C:\\proj', command: 'npm run start', error: 'context canceled' }),
+        JSON.stringify({ timestamp: '2026-12-23T01:02:00Z', cwd: 'C:\\proj', command: 'dotnet test', error: 'task killed' }),
+        JSON.stringify({ timestamp: '2026-12-23T01:02:30Z', cwd: 'C:\\proj', command: 'node migrate.js', error: 'DB timeout: context canceled' }),
+        JSON.stringify({ timestamp: '2026-12-23T01:02:45Z', cwd: 'C:\\proj', command: 'dotnet test', error: 'OOM: task killed' }),
+        JSON.stringify({ timestamp: '2026-12-23T01:03:00Z', cwd: 'C:\\proj', command: 'npm test', error: 'ECONNREFUSED' }),
+        JSON.stringify({ timestamp: '2026-12-23T01:04:00Z', cwd: 'C:\\proj', command: 'npm test', error: 'ECONNREFUSED' }),
+      ].join('\n') + '\n'
+    );
+    const out = execFileSync(
+      'node',
+      [path.join(HOME, 'scripts', 'aggregate-failures.mjs'), '--brain-dir', tmpBrain, '--threshold', '2', '--json'],
+      { encoding: 'utf8' }
+    );
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.totalEvents, 4);
+    assert.equal(parsed.candidates.length, 1);
+    assert.match(parsed.candidates[0].signature, /ECONNREFUSED/);
+  } finally {
+    fs.rmSync(tmpBrain, { recursive: true, force: true });
+  }
+});

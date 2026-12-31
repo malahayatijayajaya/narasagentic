@@ -31,7 +31,7 @@ function extractFailureText(input) {
   return errText;
 }
 
-function isExpectedCancellation(cmd, errText) {
+export function isExpectedCancellation(cmd, errText) {
   if (/^\s*(?:error:\s*)?task killed\s*$/i.test(errText) || /\btask killed by user\b/i.test(errText)) return true;
   if (/\bcontext canceled\b/i.test(errText) && /\b(?:dev|start|serve|watch|vite|next\s+dev)\b/i.test(cmd)) {
     return true;

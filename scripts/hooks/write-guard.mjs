@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { commandTargetsRegisteredSharedRoot, commandTargetsSharedScaffold, getSharedWriteGuardReason, isSharedMode, resolveWorkspaceMode } from './workspace-mode.mjs';
+import { commandTargetsRegisteredSharedRoot, commandTargetsSharedScaffold, decodeSafe, getSharedWriteGuardReason, isSharedMode, resolveWorkspaceMode } from './workspace-mode.mjs';
 
 const HOME_REPO = path.resolve(import.meta.dirname, '..', '..');
 const HOME_NORM = HOME_REPO.replace(/\\/g, '/').toLowerCase();
@@ -21,16 +21,6 @@ export const SECRET_PATTERNS = [
   /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s'"`]+:[^@\s'"`]+@/i,
 ];
-
-function decodeSafe(p) {
-  let decoded = String(p || '');
-  try {
-    decoded = decodeURIComponent(decoded);
-  } catch {
-    // Keep raw string if malformed percent sequence
-  }
-  return decoded;
-}
 
 export function normalizePath(p) {
   if (!p || typeof p !== 'string') return '';
@@ -128,7 +118,7 @@ export function isDestructiveGitCommand(cmdRaw) {
 export function isMutatingCommand(cmdRaw) {
   const cmd = decodeSafe(cmdRaw).toLowerCase();
   const shellMutate =
-    /(?:^|[\s;|&])(?:set-content|add-content|out-file|copy-item|move-item|remove-item|new-item|rename-item|del|erase|rm|ren|mv|cp|mkdir|md|rmdir|rd)\b|(?:^|[\s;|&])(?:sc|ac|ri|ni|mi|cpi|clc)\s+\S|[^\s=<>]>>?\s*[^\s&]|(?:\s|^)>>?\s*[^\s&]|\bgit\s+(?:commit|reset|checkout|clean|push|rebase|merge|cherry-pick|revert)\b/.test(cmd);
+    /(?:^|[\s;|&])(?:set-content|add-content|out-file|copy-item|move-item|remove-item|new-item|rename-item|del|erase|rm|ren|mv|cp|mkdir|md|rmdir|rd)\b|(?:^|[\s;|&])(?:sc|ac|ri|ni|mi|cpi|clc)\s+\S|[^\s=<>]>>?\s*[^\s&]|(?:\s|^)>>?\s*[^\s&]|\bgit\s+(?:clone|commit|reset|checkout|clean|push|rebase|merge|cherry-pick|revert)\b/.test(cmd);
   const psDotnetMutate =
     /\[(?:system\.)?io\.(?:file|directory)\]::(?:write|append|create|delete|copy|move)|\b(?:writealltext|writealllines|writeallbytes|appendalltext)\b/.test(cmd);
   const inlineCodeMutate =

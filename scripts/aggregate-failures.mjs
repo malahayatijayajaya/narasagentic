@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { isExpectedCancellation } from './hooks/failure-collector.mjs';
 
 const DEFAULT_BRAIN_DIR = path.join(os.homedir(), '.gemini', 'antigravity', 'brain');
 
@@ -78,6 +79,7 @@ function main() {
       } catch {
         continue;
       }
+      if (isExpectedCancellation(String(rec.command || ''), String(rec.error || ''))) continue;
       totalEvents++;
       const sig = normalizeSignature(rec.command, rec.error);
       const existing = groups.get(sig) || {
